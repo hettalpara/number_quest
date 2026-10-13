@@ -1,0 +1,203 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:number_quest/app/app.dart';
+import 'package:number_quest/domain/models/difficulty_tier.dart';
+
+void main() {
+  group('Number Quest - Phase 1 Foundation & Navigation Tests', () {
+    // Configure standard Android portrait device viewport for widget tests
+    Future<void> setupPortraitDevice(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(600, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+    }
+
+    testWidgets('Home screen renders brand identity and core actions', (
+      WidgetTester tester,
+    ) async {
+      await setupPortraitDevice(tester);
+      await tester.pumpWidget(const NumberQuestApp());
+      await tester.pumpAndSettle();
+
+      // Brand Title and Subtitle
+      expect(find.text('Number Quest'), findsOneWidget);
+      expect(find.text('Original Arithmetic Crossword Puzzle'), findsOneWidget);
+
+      // Demo Coin Pill
+      expect(find.text('100'), findsOneWidget);
+      expect(find.text('(Demo)'), findsOneWidget);
+
+      // Prominent Play Button
+      expect(find.byKey(const Key('home_play_button')), findsOneWidget);
+
+      // 5 Difficulty Cards exist
+      for (final tier in DifficultyTier.values) {
+        final cardFinder = find.byKey(Key('difficulty_card_${tier.name}'));
+        await tester.ensureVisible(cardFinder);
+        expect(cardFinder, findsOneWidget);
+        expect(find.text(tier.displayName), findsOneWidget);
+      }
+
+      // Progress and Settings entry points
+      final progressFinder = find.byKey(const Key('home_progress_button'));
+      await tester.ensureVisible(progressFinder);
+      expect(progressFinder, findsOneWidget);
+
+      final settingsFinder = find.byKey(const Key('home_settings_button'));
+      await tester.ensureVisible(settingsFinder);
+      expect(settingsFinder, findsOneWidget);
+    });
+
+    testWidgets(
+      'Each difficulty card navigates to Level Selection and returns',
+      (WidgetTester tester) async {
+        await setupPortraitDevice(tester);
+        await tester.pumpWidget(const NumberQuestApp());
+        await tester.pumpAndSettle();
+
+        for (final tier in DifficultyTier.values) {
+          final cardFinder = find.byKey(Key('difficulty_card_${tier.name}'));
+          await tester.ensureVisible(cardFinder);
+          await tester.tap(cardFinder);
+          await tester.pumpAndSettle();
+
+          // Level Selection screen should show the tier name in the AppBar
+          expect(find.text('${tier.displayName} Levels'), findsOneWidget);
+          expect(find.text('Level Map Prototype'), findsOneWidget);
+
+          // Tap back button
+          await tester.tap(
+            find.byKey(const Key('level_selection_back_button')),
+          );
+          await tester.pumpAndSettle();
+
+          // Should be back on Home
+          expect(find.text('Number Quest'), findsOneWidget);
+        }
+      },
+    );
+
+    testWidgets('Progress screen navigates and returns cleanly', (
+      WidgetTester tester,
+    ) async {
+      await setupPortraitDevice(tester);
+      await tester.pumpWidget(const NumberQuestApp());
+      await tester.pumpAndSettle();
+
+      final progressFinder = find.byKey(const Key('home_progress_button'));
+      await tester.ensureVisible(progressFinder);
+      await tester.tap(progressFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Player Progress'), findsOneWidget);
+      expect(find.text('Progress Tracking Prototype'), findsOneWidget);
+
+      // Back navigation
+      await tester.tap(find.byKey(const Key('progress_back_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Number Quest'), findsOneWidget);
+    });
+
+    testWidgets('Settings screen navigates, toggles preferences, and returns', (
+      WidgetTester tester,
+    ) async {
+      await setupPortraitDevice(tester);
+      await tester.pumpWidget(const NumberQuestApp());
+      await tester.pumpAndSettle();
+
+      final settingsFinder = find.byKey(const Key('home_settings_button'));
+      await tester.ensureVisible(settingsFinder);
+      await tester.tap(settingsFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Settings Prototype'), findsOneWidget);
+
+      // Toggle sound
+      await tester.tap(find.byKey(const Key('settings_sound_switch')));
+      await tester.pumpAndSettle();
+
+      // Back navigation
+      await tester.tap(find.byKey(const Key('settings_back_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Number Quest'), findsOneWidget);
+    });
+
+    testWidgets('Level 1 launches Puzzle Screen; Level 2 remains locked', (
+      WidgetTester tester,
+    ) async {
+      await setupPortraitDevice(tester);
+      await tester.pumpWidget(const NumberQuestApp());
+      await tester.pumpAndSettle();
+
+      // Navigate to Easy
+      await tester.tap(find.byKey(const Key('difficulty_card_easy')));
+      await tester.pumpAndSettle();
+
+      // Tap locked Level 2
+      await tester.tap(find.byKey(const Key('level_tile_2')));
+      await tester.pumpAndSettle();
+
+      // Locked snackbar message displayed
+      expect(find.textContaining('Level 2 is locked'), findsOneWidget);
+      // Puzzle screen should NOT be open
+      expect(find.text('Level Map Prototype'), findsOneWidget);
+
+      // Tap unlocked Level 1
+      await tester.tap(find.byKey(const Key('level_tile_1')));
+      await tester.pumpAndSettle();
+
+      // Puzzle Screen open
+      expect(find.text('Easy • Level 1'), findsOneWidget);
+      expect(find.text('Puzzle Engine Prototype'), findsOneWidget);
+      expect(find.byKey(const Key('puzzle_undo_button')), findsOneWidget);
+      expect(find.byKey(const Key('puzzle_hint_button')), findsOneWidget);
+
+      // Back returns to Level Selection
+      await tester.tap(find.byKey(const Key('puzzle_back_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Easy Levels'), findsOneWidget);
+    });
+
+    testWidgets('Victory preview displays demo badges and returns Home', (
+      WidgetTester tester,
+    ) async {
+      await setupPortraitDevice(tester);
+      await tester.pumpWidget(const NumberQuestApp());
+      await tester.pumpAndSettle();
+
+      // Navigate to Puzzle
+      await tester.tap(find.byKey(const Key('difficulty_card_easy')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('level_tile_1')));
+      await tester.pumpAndSettle();
+
+      // Open Victory Preview
+      final victoryPreviewFinder = find.byKey(
+        const Key('preview_victory_button'),
+      );
+      await tester.ensureVisible(victoryPreviewFinder);
+      await tester.tap(victoryPreviewFinder);
+      await tester.pumpAndSettle();
+
+      // Check Victory screen
+      expect(find.text('Level Completed!'), findsOneWidget);
+      expect(find.text('Victory Shell Prototype'), findsOneWidget);
+      expect(find.text('Coins (Demo)'), findsOneWidget);
+
+      // Tap Back to Home
+      final homeButtonFinder = find.byKey(const Key('victory_home_button'));
+      await tester.ensureVisible(homeButtonFinder);
+      await tester.tap(homeButtonFinder);
+      await tester.pumpAndSettle();
+
+      // Verified returned to Home screen root
+      expect(find.text('Number Quest'), findsOneWidget);
+    });
+  });
+}
