@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:number_quest/app/app.dart';
+import 'package:number_quest/app/game_services.dart';
+import 'package:number_quest/data/data.dart';
 import 'package:number_quest/domain/models/difficulty_tier.dart';
 
 void main() {
   group('Number Quest - Phase 1 Foundation & Navigation Tests', () {
+    setUp(() {
+      GameServices.reset();
+      GameServices.progress = InMemoryProgressRepository();
+    });
+
     // Configure standard Android portrait device viewport for widget tests
     Future<void> setupPortraitDevice(WidgetTester tester) async {
       tester.view.physicalSize = const Size(600, 1000);
@@ -26,9 +33,8 @@ void main() {
       expect(find.text('Number Quest'), findsOneWidget);
       expect(find.text('Original Arithmetic Crossword Puzzle'), findsOneWidget);
 
-      // Demo Coin Pill
+      // Starting Coin Balance Pill (100)
       expect(find.text('100'), findsOneWidget);
-      expect(find.text('(Demo)'), findsOneWidget);
 
       // Prominent Play Button
       expect(find.byKey(const Key('home_play_button')), findsOneWidget);
@@ -66,7 +72,7 @@ void main() {
 
           // Level Selection screen should show the tier name in the AppBar
           expect(find.text('${tier.displayName} Levels'), findsOneWidget);
-          expect(find.text('Level Map Prototype'), findsOneWidget);
+          expect(find.text('Progressive Level Unlocks'), findsOneWidget);
 
           // Tap back button
           await tester.tap(
@@ -93,7 +99,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Player Progress'), findsOneWidget);
-      expect(find.text('Progress Tracking Prototype'), findsOneWidget);
+      expect(find.text('Player Achievements & Progression'), findsOneWidget);
 
       // Back navigation
       await tester.tap(find.byKey(const Key('progress_back_button')));
@@ -115,7 +121,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Settings'), findsOneWidget);
-      expect(find.text('Settings Prototype'), findsOneWidget);
+      expect(find.text('Gameplay Experience'), findsOneWidget);
 
       // Toggle sound
       await tester.tap(find.byKey(const Key('settings_sound_switch')));
@@ -145,8 +151,8 @@ void main() {
 
       // Locked snackbar message displayed
       expect(find.textContaining('Level 2 is locked'), findsOneWidget);
-      // Puzzle screen should NOT be open
-      expect(find.text('Level Map Prototype'), findsOneWidget);
+      // Still on Level Selection map
+      expect(find.text('Progressive Level Unlocks'), findsOneWidget);
 
       // Tap unlocked Level 1
       await tester.tap(find.byKey(const Key('level_tile_1')));
@@ -191,8 +197,9 @@ void main() {
 
         // Check Victory screen appears naturally upon solving the equation
         expect(find.text('Level Completed!'), findsOneWidget);
-        expect(find.text('Victory Shell Prototype'), findsOneWidget);
-        expect(find.text('Coins (Demo)'), findsOneWidget);
+        expect(find.text('LEVEL CLEARED'), findsOneWidget);
+        expect(find.text('+25'), findsOneWidget);
+        expect(find.text('Coins'), findsOneWidget);
 
         // Tap Back to Home
         final homeButtonFinder = find.byKey(const Key('victory_home_button'));

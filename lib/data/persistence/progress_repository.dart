@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../domain/domain.dart';
 
 /// Result returned when claiming victory rewards upon solving a puzzle.
@@ -48,7 +50,9 @@ class ActivePuzzleSession {
         (pos, val) => MapEntry('${pos.r},${pos.c}', val),
       ),
       'usedTileIds': usedTileIds,
-      'selectedPos': selectedPos != null ? '${selectedPos!.r},${selectedPos!.c}' : null,
+      'selectedPos': selectedPos != null
+          ? '${selectedPos!.r},${selectedPos!.c}'
+          : null,
       'mistakesCount': mistakesCount,
       'hintsUsed': hintsUsed,
     };
@@ -187,7 +191,8 @@ class SharedPrefsProgressRepository implements ProgressRepository {
     return SharedPrefsProgressRepository(prefs);
   }
 
-  String _levelKey(String difficulty, int levelId) => '${difficulty.toLowerCase()}_$levelId';
+  String _levelKey(String difficulty, int levelId) =>
+      '${difficulty.toLowerCase()}_$levelId';
 
   @override
   int get coins => _prefs.getInt(_keyCoins) ?? initialCoins;
@@ -262,7 +267,9 @@ class SharedPrefsProgressRepository implements ProgressRepository {
     int baseCoinReward = 25,
   }) async {
     final key = _levelKey(difficulty, levelId);
-    final completedList = List<String>.from(_prefs.getStringList(_keyCompleted) ?? const []);
+    final completedList = List<String>.from(
+      _prefs.getStringList(_keyCompleted) ?? const [],
+    );
     final isFirstCompletion = !completedList.contains(key);
 
     var currentCoins = coins;
@@ -382,13 +389,14 @@ class InMemoryProgressRepository implements ProgressRepository {
 
   InMemoryProgressRepository({
     int initialCoins = 100,
-    bool soundEnabled = true,
-    bool hapticsEnabled = true,
-  })  : _coins = initialCoins,
-        _soundEnabled = soundEnabled,
-        _hapticsEnabled = hapticsEnabled;
+    bool? soundEnabled,
+    bool? hapticsEnabled,
+  }) : _coins = initialCoins,
+       _soundEnabled = soundEnabled ?? true,
+       _hapticsEnabled = hapticsEnabled ?? true;
 
-  String _levelKey(String difficulty, int levelId) => '${difficulty.toLowerCase()}_$levelId';
+  String _levelKey(String difficulty, int levelId) =>
+      '${difficulty.toLowerCase()}_$levelId';
 
   @override
   int get coins => _coins;
@@ -493,4 +501,3 @@ class InMemoryProgressRepository implements ProgressRepository {
     _coins = initialCoins;
   }
 }
-

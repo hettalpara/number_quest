@@ -99,24 +99,24 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                     Navigator.of(context)
                         .push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => PuzzleScreen(
-                          difficulty: tier,
-                          levelNumber: activeSession.levelId,
-                        ),
-                      ),
-                    )
+                          MaterialPageRoute<void>(
+                            builder: (context) => PuzzleScreen(
+                              difficulty: tier,
+                              levelNumber: activeSession.levelId,
+                            ),
+                          ),
+                        )
                         .then((_) => _refresh());
                   } else {
                     // Start from Easy level selection
                     Navigator.of(context)
                         .push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => const LevelSelectionScreen(
-                          difficulty: DifficultyTier.easy,
-                        ),
-                      ),
-                    )
+                          MaterialPageRoute<void>(
+                            builder: (context) => const LevelSelectionScreen(
+                              difficulty: DifficultyTier.easy,
+                            ),
+                          ),
+                        )
                         .then((_) => _refresh());
                   }
                 },
@@ -252,8 +252,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDifficultyCard(BuildContext context, DifficultyTier tier) {
-    final highestUnlocked =
-        GameServices.progress.getHighestUnlockedLevel(tier.displayName);
+    final highestUnlocked = GameServices.progress.getHighestUnlockedLevel(
+      tier.displayName,
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppDimensions.spacingSm),

@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../data/data.dart';
 
 /// Central service registry providing access to persistence and level repositories.

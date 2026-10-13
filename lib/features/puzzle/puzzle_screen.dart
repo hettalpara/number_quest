@@ -32,7 +32,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   @override
   void initState() {
     super.initState();
-    final level = widget.customLevel ??
+    final level =
+        widget.customLevel ??
         createSamplePuzzleLevel(
           difficulty: widget.difficulty,
           levelNumber: widget.levelNumber,
@@ -64,8 +65,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
     if (!_controller.state.won) {
       // Auto-save unfinished state for resume recovery
-      await GameServices.progress
-          .saveActivePuzzle(_controller.toActiveSession());
+      await GameServices.progress.saveActivePuzzle(
+        _controller.toActiveSession(),
+      );
     } else if (_controller.state.won && !_hasNavigatedToVictory) {
       _hasNavigatedToVictory = true;
 
@@ -80,20 +82,20 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         if (!mounted) return;
         Navigator.of(context)
             .push(
-          MaterialPageRoute<void>(
-            builder: (context) => VictoryScreen(
-              difficulty: widget.difficulty,
-              levelNumber: widget.levelNumber,
-              rewardResult: reward,
-            ),
-          ),
-        )
+              MaterialPageRoute<void>(
+                builder: (context) => VictoryScreen(
+                  difficulty: widget.difficulty,
+                  levelNumber: widget.levelNumber,
+                  rewardResult: reward,
+                ),
+              ),
+            )
             .then((_) {
-          // Reset navigation guard if user navigates back
-          if (mounted) {
-            _hasNavigatedToVictory = false;
-          }
-        });
+              // Reset navigation guard if user navigates back
+              if (mounted) {
+                _hasNavigatedToVictory = false;
+              }
+            });
       });
     }
   }

@@ -132,7 +132,10 @@ class ProgressScreen extends StatelessWidget {
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(subtitle, style: AppTypography.caption.copyWith(fontSize: 10)),
+            child: Text(
+              subtitle,
+              style: AppTypography.caption.copyWith(fontSize: 10),
+            ),
           ),
         ],
       ),
@@ -147,7 +150,9 @@ class ProgressScreen extends StatelessWidget {
       }
     }
 
-    final ratio = tier.totalLevels > 0 ? (tierCompleted / tier.totalLevels) : 0.0;
+    final ratio = tier.totalLevels > 0
+        ? (tierCompleted / tier.totalLevels)
+        : 0.0;
     final percentage = (ratio * 100).toInt();
 
     return Container(
@@ -167,7 +172,9 @@ class ProgressScreen extends StatelessWidget {
               Text(tier.displayName, style: AppTypography.titleMedium),
               Text(
                 '$tierCompleted / ${tier.totalLevels} ($percentage%)',
-                style: AppTypography.caption.copyWith(fontWeight: FontWeight.w700),
+                style: AppTypography.caption.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -178,7 +185,9 @@ class ProgressScreen extends StatelessWidget {
               value: ratio,
               minHeight: 8,
               backgroundColor: AppColors.surfaceSubtle,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryTeal),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.primaryTeal,
+              ),
             ),
           ),
         ],

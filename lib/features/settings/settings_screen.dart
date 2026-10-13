@@ -127,7 +127,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   color: AppColors.primaryTeal,
                 ),
                 title: const Text('Color Theme'),
-                subtitle: const Text('Warm Ivory (Dark mode unavailable in this version)'),
+                subtitle: const Text(
+                  'Warm Ivory (Dark mode unavailable in this version)',
+                ),
                 trailing: const Icon(
                   Icons.check_circle_rounded,
                   color: AppColors.primaryTeal,
@@ -135,7 +137,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Theme customization is unavailable in this version.'),
+                      content: Text(
+                        'Theme customization is unavailable in this version.',
+                      ),
                       duration: Duration(seconds: 2),
                       backgroundColor: AppColors.textPrimary,
                     ),
@@ -156,7 +160,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       color: AppColors.textSecondary,
                     ),
                     title: Text('Version'),
-                    subtitle: Text('1.0.0 (Phase 5: Progression & Persistence)'),
+                    subtitle: Text(
+                      '1.0.0 (Phase 5: Progression & Persistence)',
+                    ),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   const ListTile(
@@ -217,4 +223,3 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
-

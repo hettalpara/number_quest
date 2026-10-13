@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../app/game_services.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/prototype_badge.dart';
@@ -134,7 +135,10 @@ class VictoryScreen extends StatelessWidget {
                 onPressed: () {
                   final nextLevelNum = levelNumber + 1;
                   if (nextLevelNum > difficulty.totalLevels) {
-                    _showNotice(context, 'You completed all levels in this category!');
+                    _showNotice(
+                      context,
+                      'You completed all levels in this category!',
+                    );
                     return;
                   }
 

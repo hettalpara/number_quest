@@ -23,8 +23,9 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final highestUnlocked = GameServices.progress
-        .getHighestUnlockedLevel(widget.difficulty.displayName);
+    final highestUnlocked = GameServices.progress.getHighestUnlockedLevel(
+      widget.difficulty.displayName,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,

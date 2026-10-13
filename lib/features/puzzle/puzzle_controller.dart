@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../data/persistence/progress_repository.dart';
 import '../../domain/domain.dart';
 
@@ -75,9 +76,9 @@ class PuzzleState {
 
   /// Stars earned based on hints and mistakes upon completion.
   int get starsEarned => StarRatingRule.calculate(
-        hintsUsed: hintsUsed,
-        mistakesCount: mistakesCount,
-      );
+    hintsUsed: hintsUsed,
+    mistakesCount: mistakesCount,
+  );
 
   /// Returns which tray tile instance is placed at [pos], if any.
   TrayTile? tileAt(Pos pos) {
@@ -108,15 +109,15 @@ class PuzzleController extends ChangeNotifier {
   }
 
   PuzzleState get state => PuzzleState(
-        level: _currentLevel,
-        selectedPos: _selectedPos,
-        trayTiles: List.unmodifiable(_trayTiles),
-        history: List.unmodifiable(_history),
-        stripStates: Map.unmodifiable(_stripStates),
-        won: _won,
-        mistakesCount: _mistakesCount,
-        hintsUsed: _hintsUsed,
-      );
+    level: _currentLevel,
+    selectedPos: _selectedPos,
+    trayTiles: List.unmodifiable(_trayTiles),
+    history: List.unmodifiable(_history),
+    stripStates: Map.unmodifiable(_stripStates),
+    won: _won,
+    mistakesCount: _mistakesCount,
+    hintsUsed: _hintsUsed,
+  );
 
   void _resetToInitial() {
     _currentLevel = _initialLevel.clone();
@@ -207,11 +208,7 @@ class PuzzleController extends ChangeNotifier {
     }
 
     _history.add(
-      PuzzleMove(
-        pos: pos,
-        placedTile: tile,
-        replacedTile: replacedTile,
-      ),
+      PuzzleMove(pos: pos, placedTile: tile, replacedTile: replacedTile),
     );
 
     // Auto-advance selection to the next available empty blank
@@ -260,8 +257,9 @@ class PuzzleController extends ChangeNotifier {
 
   void _autoAdvanceSelection({required Pos afterPos}) {
     final blanks = _currentLevel.blankPositions;
-    final emptyBlanks =
-        blanks.where((p) => _currentLevel.cellAt(p)?.placed == null).toList();
+    final emptyBlanks = blanks
+        .where((p) => _currentLevel.cellAt(p)?.placed == null)
+        .toList();
 
     if (emptyBlanks.isEmpty) {
       _selectedPos = null;
@@ -285,8 +283,9 @@ class PuzzleController extends ChangeNotifier {
     if (cell == null) return;
 
     // Unplace the placed tile
-    final placedIdx =
-        _trayTiles.indexWhere((t) => t.id == lastMove.placedTile.id);
+    final placedIdx = _trayTiles.indexWhere(
+      (t) => t.id == lastMove.placedTile.id,
+    );
     if (placedIdx != -1) {
       _trayTiles[placedIdx] = _trayTiles[placedIdx].copyWith(isPlaced: false);
     }
@@ -294,11 +293,13 @@ class PuzzleController extends ChangeNotifier {
     // Restore any replaced tile
     if (lastMove.replacedTile != null) {
       cell.placed = lastMove.replacedTile!.value;
-      final replacedIdx =
-          _trayTiles.indexWhere((t) => t.id == lastMove.replacedTile!.id);
+      final replacedIdx = _trayTiles.indexWhere(
+        (t) => t.id == lastMove.replacedTile!.id,
+      );
       if (replacedIdx != -1) {
-        _trayTiles[replacedIdx] =
-            _trayTiles[replacedIdx].copyWith(isPlaced: true);
+        _trayTiles[replacedIdx] = _trayTiles[replacedIdx].copyWith(
+          isPlaced: true,
+        );
       }
     } else {
       cell.placed = null;
@@ -328,8 +329,10 @@ class PuzzleController extends ChangeNotifier {
       }
     }
 
-    final usedTiles =
-        _trayTiles.where((t) => t.isPlaced).map((t) => t.id).toList();
+    final usedTiles = _trayTiles
+        .where((t) => t.isPlaced)
+        .map((t) => t.id)
+        .toList();
 
     return ActivePuzzleSession(
       levelId: _currentLevel.id,
@@ -378,9 +381,7 @@ class PuzzleController extends ChangeNotifier {
       if (cell != null && cell.isBlank && cell.placed == null) {
         _selectedPos = session.selectedPos;
       } else {
-        _autoAdvanceSelection(
-          afterPos: session.selectedPos ?? const Pos(0, 0),
-        );
+        _autoAdvanceSelection(afterPos: session.selectedPos ?? const Pos(0, 0));
       }
     }
 
