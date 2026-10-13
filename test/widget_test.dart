@@ -39,13 +39,16 @@ void main() {
       // Prominent Play Button
       expect(find.byKey(const Key('home_play_button')), findsOneWidget);
 
-      // 5 Difficulty Cards exist
+      // Exactly 3 Difficulty Cards exist: Easy, Medium, Hard
+      expect(DifficultyTier.values.length, 3);
       for (final tier in DifficultyTier.values) {
         final cardFinder = find.byKey(Key('difficulty_card_${tier.name}'));
         await tester.ensureVisible(cardFinder);
         expect(cardFinder, findsOneWidget);
         expect(find.text(tier.displayName), findsOneWidget);
       }
+      expect(find.byKey(const Key('difficulty_card_expert')), findsNothing);
+      expect(find.byKey(const Key('difficulty_card_extra')), findsNothing);
 
       // Progress and Settings entry points
       final progressFinder = find.byKey(const Key('home_progress_button'));

@@ -67,7 +67,7 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
                   mainAxisSpacing: AppDimensions.spacingSm,
                   childAspectRatio: 0.95,
                 ),
-                itemCount: 20, // Display first 20 levels
+                itemCount: widget.difficulty.totalLevels,
                 itemBuilder: (context, index) {
                   final levelNumber = index + 1;
                   final isUnlocked = levelNumber <= highestUnlocked;

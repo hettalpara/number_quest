@@ -26,19 +26,31 @@ class PuzzleScreen extends StatefulWidget {
 }
 
 class _PuzzleScreenState extends State<PuzzleScreen> {
-  late final PuzzleController _controller;
+  PuzzleController? _controller;
+  bool _isLoading = true;
   bool _hasNavigatedToVictory = false;
 
   @override
   void initState() {
     super.initState();
-    final level =
-        widget.customLevel ??
+    if (widget.customLevel != null) {
+      _setupController(widget.customLevel!);
+    } else if (widget.difficulty == DifficultyTier.easy &&
+        widget.levelNumber == 1) {
+      // Instant synchronous initialization for Easy Level 1
+      _setupController(
         createSamplePuzzleLevel(
           difficulty: widget.difficulty,
           levelNumber: widget.levelNumber,
-        );
-    _controller = PuzzleController(level);
+        ),
+      );
+    } else {
+      _loadLevelAsync();
+    }
+  }
+
+  void _setupController(Level level) {
+    final controller = PuzzleController(level);
 
     // Restore any active unfinished session
     final savedSession = GameServices.progress.getActivePuzzle();
@@ -46,36 +58,59 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         savedSession.levelId == widget.levelNumber &&
         savedSession.difficulty.toLowerCase() ==
             widget.difficulty.displayName.toLowerCase()) {
-      _controller.restoreSession(savedSession);
+      controller.restoreSession(savedSession);
     }
 
-    _controller.addListener(_handleStateChange);
+    controller.addListener(_handleStateChange);
+    _controller = controller;
+    _isLoading = false;
+  }
+
+  Future<void> _loadLevelAsync() async {
+    Level? level;
+    try {
+      level = await GameServices.levels.loadDifficultyLevel(
+        widget.difficulty.displayName,
+        widget.levelNumber,
+      );
+    } catch (_) {}
+
+    level ??= createSamplePuzzleLevel(
+      difficulty: widget.difficulty,
+      levelNumber: widget.levelNumber,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _setupController(level!);
+    });
   }
 
   @override
   void dispose() {
-    _controller.removeListener(_handleStateChange);
-    _controller.dispose();
+    _controller?.removeListener(_handleStateChange);
+    _controller?.dispose();
     super.dispose();
   }
 
   void _handleStateChange() async {
-    if (!mounted) return;
+    if (!mounted || _controller == null) return;
     setState(() {});
 
-    if (!_controller.state.won) {
+    final controller = _controller!;
+    if (!controller.state.won) {
       // Auto-save unfinished state for resume recovery
       await GameServices.progress.saveActivePuzzle(
-        _controller.toActiveSession(),
+        controller.toActiveSession(),
       );
-    } else if (_controller.state.won && !_hasNavigatedToVictory) {
+    } else if (controller.state.won && !_hasNavigatedToVictory) {
       _hasNavigatedToVictory = true;
 
       // Claim reward idempotently
       final reward = await GameServices.progress.claimVictoryReward(
         difficulty: widget.difficulty.displayName,
         levelId: widget.levelNumber,
-        stars: _controller.state.starsEarned,
+        stars: controller.state.starsEarned,
       );
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -113,7 +148,26 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = _controller.state;
+    if (_isLoading || _controller == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          leading: IconButton(
+            key: const Key('puzzle_back_button'),
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          title: Text(
+            '${widget.difficulty.displayName} • Level ${widget.levelNumber}',
+          ),
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(color: AppColors.primaryTeal),
+        ),
+      );
+    }
+
+    final state = _controller!.state;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -303,7 +357,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
     return InkWell(
       key: Key('cell_${pos.r}_${pos.c}'),
-      onTap: () => _controller.selectCell(pos),
+      onTap: () => _controller?.selectCell(pos),
       borderRadius: AppDimensions.borderRadiusSm,
       child: Container(
         width: AppDimensions.defaultCellSize,
@@ -402,11 +456,17 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             ],
           ),
           const SizedBox(height: AppDimensions.spacingXs),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: state.trayTiles.map((tile) {
-              return _buildTrayTile(tile, state.selectedPos != null);
-            }).toList(),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: state.trayTiles.map((tile) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _buildTrayTile(tile, state.selectedPos != null),
+                );
+              }).toList(),
+            ),
           ),
         ],
       ),
@@ -421,7 +481,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       onTap: isAvailable
           ? () {
               if (hasSelection) {
-                _controller.placeTile(tile);
+                _controller?.placeTile(tile);
               } else {
                 _showNotice('Please tap a blank cell on the board first.');
               }
@@ -472,7 +532,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             icon: Icons.undo_rounded,
             label: 'Undo',
             isEnabled: state.canUndo,
-            onPressed: () => _controller.undo(),
+            onPressed: () => _controller?.undo(),
           ),
           _buildControlButton(
             key: const Key('puzzle_hint_button'),
@@ -505,7 +565,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             label: 'Restart',
             isEnabled: true,
             onPressed: () {
-              _controller.restart();
+              _controller?.restart();
               GameServices.progress.clearActivePuzzle();
               _hasNavigatedToVictory = false;
               _showNotice('Puzzle restarted.');

@@ -13,6 +13,11 @@ class ProgressScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final completedTotal = GameServices.progress.totalCompletedCount;
     final starsTotal = GameServices.progress.totalStarsEarned;
+    final totalLevels = DifficultyTier.values.fold(
+      0,
+      (sum, t) => sum + t.totalLevels,
+    );
+    final totalMaxStars = totalLevels * 3;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -52,7 +57,7 @@ class ProgressScreen extends StatelessWidget {
                       icon: Icons.check_circle_outline_rounded,
                       iconColor: AppColors.primaryTeal,
                       title: 'Completed',
-                      value: '$completedTotal / 225',
+                      value: '$completedTotal / $totalLevels',
                       subtitle: 'Puzzles',
                     ),
                   ),
@@ -62,7 +67,7 @@ class ProgressScreen extends StatelessWidget {
                       icon: Icons.star_outline_rounded,
                       iconColor: AppColors.accentGold,
                       title: 'Stars',
-                      value: '$starsTotal / 675',
+                      value: '$starsTotal / $totalMaxStars',
                       subtitle: 'Earned',
                     ),
                   ),

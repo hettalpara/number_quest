@@ -60,6 +60,9 @@ flutter:
 
   assets:
     - assets/levels/
+    - assets/levels/easy/
+    - assets/levels/medium/
+    - assets/levels/hard/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

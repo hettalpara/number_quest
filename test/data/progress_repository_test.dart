@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:number_quest/data/data.dart';
@@ -364,6 +366,56 @@ void main() {
         expect(repo.soundEnabled, isFalse);
       },
     );
+
+    test('Legacy Expert and Extra progress entries are safely ignored without crashing or data loss', () async {
+      SharedPreferences.setMockInitialValues({
+        'nq_completed_levels': ['easy_1', 'medium_1', 'expert_1', 'extra_5'],
+        'nq_level_stars': json.encode({
+          'easy_1': 3,
+          'medium_1': 2,
+          'expert_1': 3,
+          'extra_5': 1,
+        }),
+        'nq_unlocked_levels': json.encode({
+          'easy': 2,
+          'medium': 2,
+          'expert': 3,
+          'extra': 6,
+        }),
+        'nq_coins': 150,
+        'nq_active_puzzle': json.encode({
+          'levelId': 1,
+          'difficulty': 'Expert',
+          'placedNumbers': {},
+          'usedTileIds': [],
+        }),
+      });
+
+      final prefs = await SharedPreferences.getInstance();
+      final repo = SharedPrefsProgressRepository(prefs);
+
+      // Coins preserved intact
+      expect(repo.coins, 150);
+
+      // Valid Easy & Medium progress preserved
+      expect(repo.isLevelCompleted('Easy', 1), isTrue);
+      expect(repo.isLevelCompleted('Medium', 1), isTrue);
+      expect(repo.getStars('Easy', 1), 3);
+      expect(repo.getStars('Medium', 1), 2);
+
+      // Total completed counts only valid tiers (Easy, Medium, Hard), ignoring Expert & Extra
+      expect(repo.totalCompletedCount, 2);
+
+      // Total stars counts only valid tiers, ignoring Expert & Extra
+      expect(repo.totalStarsEarned, 5); // 3 + 2
+
+      // Legacy active puzzle is safely ignored (returns null instead of crashing)
+      expect(repo.getActivePuzzle(), isNull);
+
+      // Unlocked query for legacy tiers returns false
+      expect(repo.isLevelUnlocked('Expert', 1), isFalse);
+      expect(repo.isLevelUnlocked('Extra', 1), isFalse);
+    });
   });
 
   group('InMemoryProgressRepository - Isolation Tests', () {

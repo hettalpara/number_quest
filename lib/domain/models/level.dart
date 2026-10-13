@@ -1,4 +1,5 @@
 import 'cell.dart';
+import 'cell_type.dart';
 import 'pos.dart';
 import 'strip.dart';
 
@@ -92,5 +93,28 @@ class Level {
       strips: strips, // Strip positions are immutable
       tray: List<int>.from(tray),
     );
+  }
+
+  /// Returns a normalized canonical string representation of this level
+  /// for duplicate detection. Accounts for dimensions, cells, operators, blanks, strips, and tray.
+  String get canonicalKey {
+    final cellEntries = <String>[];
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        final cell = grid[r][c];
+        if (cell.type != CellType.empty) {
+          cellEntries.add(
+            '$r,$c:${cell.type.name}:${cell.op}:${cell.value}:${cell.isBlank}',
+          );
+        }
+      }
+    }
+    final stripEntries = strips.map((s) {
+      return s.cells.map((p) => '${p.r},${p.c}').join('->');
+    }).toList()..sort();
+
+    final sortedTray = List<int>.from(tray)..sort();
+
+    return '${rows}x$cols|${cellEntries.join(';')}|${stripEntries.join(';')}|${sortedTray.join(',')}';
   }
 }

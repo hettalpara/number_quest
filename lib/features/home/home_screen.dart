@@ -157,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: AppDimensions.spacingSm),
 
-              // 5 Difficulty Cards
+              // 3 Difficulty Cards (Easy, Medium, Hard)
               ...DifficultyTier.values.map(
                 (tier) => _buildDifficultyCard(context, tier),
               ),

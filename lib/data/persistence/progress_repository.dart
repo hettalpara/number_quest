@@ -230,8 +230,13 @@ class SharedPrefsProgressRepository implements ProgressRepository {
     return 1;
   }
 
+  static const Set<String> _supportedDifficulties = {'easy', 'medium', 'hard'};
+
   @override
   bool isLevelUnlocked(String difficulty, int levelId) {
+    if (!_supportedDifficulties.contains(difficulty.toLowerCase())) {
+      return false;
+    }
     if (levelId == 1) return true; // Level 1 is always unlocked
     return levelId <= getHighestUnlockedLevel(difficulty);
   }
@@ -239,7 +244,10 @@ class SharedPrefsProgressRepository implements ProgressRepository {
   @override
   int get totalCompletedCount {
     final completedList = _prefs.getStringList(_keyCompleted) ?? const [];
-    return completedList.length;
+    return completedList.where((k) {
+      final diff = k.split('_').first;
+      return _supportedDifficulties.contains(diff);
+    }).length;
   }
 
   @override
@@ -250,8 +258,11 @@ class SharedPrefsProgressRepository implements ProgressRepository {
       final map = json.decode(raw);
       if (map is Map) {
         var sum = 0;
-        for (final val in map.values) {
-          if (val is int) sum += val;
+        for (final entry in map.entries) {
+          final diff = entry.key.toString().split('_').first;
+          if (_supportedDifficulties.contains(diff) && entry.value is int) {
+            sum += entry.value as int;
+          }
         }
         return sum;
       }
@@ -338,7 +349,14 @@ class SharedPrefsProgressRepository implements ProgressRepository {
     try {
       final decoded = json.decode(raw);
       if (decoded is Map<String, dynamic>) {
-        return ActivePuzzleSession.fromJson(decoded);
+        final session = ActivePuzzleSession.fromJson(decoded);
+        if (session != null &&
+            !_supportedDifficulties.contains(
+              session.difficulty.toLowerCase(),
+            )) {
+          return null;
+        }
+        return session;
       }
     } catch (_) {}
     return null;
@@ -413,17 +431,34 @@ class InMemoryProgressRepository implements ProgressRepository {
   int getHighestUnlockedLevel(String difficulty) =>
       _unlocked[difficulty.toLowerCase()] ?? 1;
 
+  static const Set<String> _supportedDifficulties = {'easy', 'medium', 'hard'};
+
   @override
   bool isLevelUnlocked(String difficulty, int levelId) {
+    if (!_supportedDifficulties.contains(difficulty.toLowerCase())) {
+      return false;
+    }
     if (levelId == 1) return true;
     return levelId <= getHighestUnlockedLevel(difficulty);
   }
 
   @override
-  int get totalCompletedCount => _completed.length;
+  int get totalCompletedCount => _completed.where((k) {
+    final diff = k.split('_').first;
+    return _supportedDifficulties.contains(diff);
+  }).length;
 
   @override
-  int get totalStarsEarned => _stars.values.fold(0, (sum, val) => sum + val);
+  int get totalStarsEarned {
+    var sum = 0;
+    for (final entry in _stars.entries) {
+      final diff = entry.key.split('_').first;
+      if (_supportedDifficulties.contains(diff)) {
+        sum += entry.value;
+      }
+    }
+    return sum;
+  }
 
   @override
   Future<RewardResult> claimVictoryReward({
@@ -469,7 +504,15 @@ class InMemoryProgressRepository implements ProgressRepository {
   }
 
   @override
-  ActivePuzzleSession? getActivePuzzle() => _activeSession;
+  ActivePuzzleSession? getActivePuzzle() {
+    if (_activeSession != null &&
+        !_supportedDifficulties.contains(
+          _activeSession!.difficulty.toLowerCase(),
+        )) {
+      return null;
+    }
+    return _activeSession;
+  }
 
   @override
   Future<void> clearActivePuzzle() async {
