@@ -1,17 +1,28 @@
-# number_quest
+# Number Quest
 
-A new Flutter project.
+An original, production-oriented Android arithmetic-crossword puzzle game built with Flutter and Dart.
 
-## Getting Started
+## Overview
+Number Quest challenges players to solve intersecting arithmetic equation strips on a crossword-style grid using numbers from a tray.
 
-This project is a starting point for a Flutter application.
+- **Warm ivory & navy visual aesthetic** with teal primary actions and gold highlights.
+- **Five difficulty tiers**: Easy, Medium, Hard, Expert, Extra.
+- **Strict single-operation equations**: $a \text{ op } b = c$ ($+$, $-$, $\times$, $\div$ with exact division and non-zero divisors).
+- **Offline-first architecture**: Pure Dart game engine with zero presentation dependencies.
 
-A few resources to get you started if this is your first Flutter project:
+## Architecture
+- `lib/core/theme/`: Visual tokens, typography, and Material 3 theme.
+- `lib/domain/`: Pure Dart domain models (`Pos`, `Cell`, `Strip`, `Level`) and arithmetic rules engine (`evalStrip`, `stripState`, `isWon`).
+- `lib/features/`: Screen shells (`home`, `level_selection`, `puzzle`, `victory`, `progression`, `settings`).
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Development & Testing
+```bash
+# Analyze project
+flutter analyze
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+# Run all automated tests
+flutter test
+
+# Run app on connected device / desktop
+flutter run
+```
