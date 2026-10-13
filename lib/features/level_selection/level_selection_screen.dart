@@ -1,22 +1,35 @@
 import 'package:flutter/material.dart';
 
+import '../../app/game_services.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/prototype_badge.dart';
 import '../../domain/models/difficulty_tier.dart';
 import '../puzzle/puzzle_screen.dart';
 
-/// Level Selection screen displaying levels for a selected difficulty tier.
-class LevelSelectionScreen extends StatelessWidget {
+/// Level Selection screen displaying levels, completions, and unlock progress.
+class LevelSelectionScreen extends StatefulWidget {
   final DifficultyTier difficulty;
 
   const LevelSelectionScreen({super.key, required this.difficulty});
 
   @override
+  State<LevelSelectionScreen> createState() => _LevelSelectionScreenState();
+}
+
+class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final highestUnlocked = GameServices.progress
+        .getHighestUnlockedLevel(widget.difficulty.displayName);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('${difficulty.displayName} Levels'),
+        title: Text('${widget.difficulty.displayName} Levels'),
         leading: IconButton(
           key: const Key('level_selection_back_button'),
           icon: const Icon(Icons.arrow_back_rounded),
@@ -25,20 +38,20 @@ class LevelSelectionScreen extends StatelessWidget {
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: AppDimensions.spacingMd),
-            child: PrototypeBadge(label: 'PHASE 1'),
+            child: PrototypeBadge(label: 'OFFLINE MAP'),
           ),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.all(AppDimensions.spacingMd),
+            Padding(
+              padding: const EdgeInsets.all(AppDimensions.spacingMd),
               child: PrototypeNoticeCard(
-                title: 'Level Map Prototype',
+                title: 'Progressive Level Unlocks',
                 description:
-                    'Puzzle engine and JSON level loading will be hooked up in Phases 2–4. '
-                    'Level 1 is unlocked for board layout preview. Higher levels are locked.',
+                    'Level 1 is unlocked for new players. Completing a level permanently unlocks the next level. '
+                    'Stars and completions are safely saved offline.',
               ),
             ),
             Expanded(
@@ -51,15 +64,28 @@ class LevelSelectionScreen extends StatelessWidget {
                   crossAxisCount: 4,
                   crossAxisSpacing: AppDimensions.spacingSm,
                   mainAxisSpacing: AppDimensions.spacingSm,
-                  childAspectRatio: 1.0,
+                  childAspectRatio: 0.95,
                 ),
-                itemCount: 20, // Sample 20 levels for preview
+                itemCount: 20, // Display first 20 levels
                 itemBuilder: (context, index) {
                   final levelNumber = index + 1;
-                  final isUnlocked =
-                      levelNumber == 1; // Level 1 open for board preview
+                  final isUnlocked = levelNumber <= highestUnlocked;
+                  final isCompleted = GameServices.progress.isLevelCompleted(
+                    widget.difficulty.displayName,
+                    levelNumber,
+                  );
+                  final stars = GameServices.progress.getStars(
+                    widget.difficulty.displayName,
+                    levelNumber,
+                  );
 
-                  return _buildLevelTile(context, levelNumber, isUnlocked);
+                  return _buildLevelTile(
+                    context,
+                    levelNumber,
+                    isUnlocked: isUnlocked,
+                    isCompleted: isCompleted,
+                    stars: stars,
+                  );
                 },
               ),
             ),
@@ -71,9 +97,11 @@ class LevelSelectionScreen extends StatelessWidget {
 
   Widget _buildLevelTile(
     BuildContext context,
-    int levelNumber,
-    bool isUnlocked,
-  ) {
+    int levelNumber, {
+    required bool isUnlocked,
+    required bool isCompleted,
+    required int stars,
+  }) {
     return Material(
       color: isUnlocked ? AppColors.surface : AppColors.surfaceSubtle,
       borderRadius: AppDimensions.borderRadiusMd,
@@ -81,20 +109,22 @@ class LevelSelectionScreen extends StatelessWidget {
         key: Key('level_tile_$levelNumber'),
         onTap: () {
           if (isUnlocked) {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => PuzzleScreen(
-                  difficulty: difficulty,
-                  levelNumber: levelNumber,
-                ),
-              ),
-            );
+            Navigator.of(context)
+                .push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => PuzzleScreen(
+                      difficulty: widget.difficulty,
+                      levelNumber: levelNumber,
+                    ),
+                  ),
+                )
+                .then((_) => _refresh());
           } else {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  'Level $levelNumber is locked. Complete Level ${levelNumber - 1} when progression is active in Phase 5.',
+                  'Level $levelNumber is locked. Complete Level ${levelNumber - 1} to unlock.',
                 ),
                 duration: const Duration(seconds: 2),
                 backgroundColor: AppColors.textPrimary,
@@ -107,7 +137,9 @@ class LevelSelectionScreen extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: AppDimensions.borderRadiusMd,
             border: Border.all(
-              color: isUnlocked ? AppColors.primaryTeal : AppColors.border,
+              color: isCompleted
+                  ? AppColors.correctGreen
+                  : (isUnlocked ? AppColors.primaryTeal : AppColors.border),
               width: isUnlocked ? 1.8 : 1.0,
             ),
           ),
@@ -118,18 +150,33 @@ class LevelSelectionScreen extends StatelessWidget {
                 Text(
                   '$levelNumber',
                   style: AppTypography.titleLarge.copyWith(
-                    color: AppColors.primaryTeal,
+                    color: isCompleted
+                        ? AppColors.correctGreen
+                        : AppColors.primaryTeal,
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Text(
-                  'PLAY',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primaryTeal,
+                if (isCompleted && stars > 0)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      stars,
+                      (_) => const Icon(
+                        Icons.star_rounded,
+                        size: 13,
+                        color: AppColors.accentGold,
+                      ),
+                    ),
+                  )
+                else
+                  const Text(
+                    'PLAY',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryTeal,
+                    ),
                   ),
-                ),
               ] else ...[
                 const Icon(
                   Icons.lock_outline_rounded,

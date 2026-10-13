@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
-
+import '../../app/game_services.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/prototype_badge.dart';
+import '../../data/persistence/progress_repository.dart';
 import '../../domain/models/difficulty_tier.dart';
+import '../puzzle/puzzle_screen.dart';
 
-/// Victory screen prototype displayed upon puzzle completion.
+/// Victory screen displayed upon authentic puzzle completion.
 class VictoryScreen extends StatelessWidget {
   final DifficultyTier difficulty;
   final int levelNumber;
+  final RewardResult? rewardResult;
 
   const VictoryScreen({
     super.key,
     required this.difficulty,
     required this.levelNumber,
+    this.rewardResult,
   });
 
   void _showNotice(BuildContext context, String message) {
@@ -28,6 +32,11 @@ class VictoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final coins = rewardResult?.coinsEarned ?? 0;
+    final isFirst = rewardResult?.isFirstCompletion ?? false;
+    final stars = rewardResult?.starsEarned ?? 3;
+    final totalCoins = rewardResult?.totalCoins ?? GameServices.progress.coins;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -40,7 +49,11 @@ class VictoryScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(child: PrototypeBadge(label: 'VICTORY PREVIEW')),
+              Center(
+                child: PrototypeBadge(
+                  label: isFirst ? 'LEVEL CLEARED' : 'LEVEL REPLAYED',
+                ),
+              ),
               const SizedBox(height: AppDimensions.spacingLg),
 
               // Trophy / Celebration Icon
@@ -76,16 +89,7 @@ class VictoryScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppDimensions.spacingLg),
 
-              // Prototype Notice
-              const PrototypeNoticeCard(
-                title: 'Victory Shell Prototype',
-                description:
-                    'Rewards below are layout placeholders. '
-                    'Real coin awards and star calculations are implemented in Phase 5 with idempotency.',
-              ),
-              const SizedBox(height: AppDimensions.spacingMd),
-
-              // Reward Card Demo
+              // Reward Summary Card
               Container(
                 padding: const EdgeInsets.all(AppDimensions.spacingMd),
                 decoration: BoxDecoration(
@@ -93,30 +97,30 @@ class VictoryScreen extends StatelessWidget {
                   borderRadius: AppDimensions.borderRadiusLg,
                   border: Border.all(color: AppColors.border),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Expanded(
                       child: _RewardStat(
                         icon: Icons.monetization_on_rounded,
                         iconColor: AppColors.accentGold,
-                        value: '+25',
-                        label: 'Coins (Demo)',
+                        value: isFirst ? '+$coins' : '+0',
+                        label: isFirst ? 'Coins' : 'Replay (0)',
                       ),
                     ),
                     Expanded(
                       child: _RewardStat(
                         icon: Icons.star_rounded,
                         iconColor: AppColors.accentGold,
-                        value: '3 / 3',
-                        label: 'Stars (Demo)',
+                        value: '$stars / 3',
+                        label: 'Stars',
                       ),
                     ),
                     Expanded(
                       child: _RewardStat(
-                        icon: Icons.timer_outlined,
+                        icon: Icons.account_balance_wallet_outlined,
                         iconColor: AppColors.primaryTeal,
-                        value: '1:18',
-                        label: 'Time (Demo)',
+                        value: '$totalCoins',
+                        label: 'Total Coins',
                       ),
                     ),
                   ],
@@ -127,10 +131,23 @@ class VictoryScreen extends StatelessWidget {
               // Next Puzzle Button
               ElevatedButton.icon(
                 key: const Key('victory_next_button'),
-                onPressed: () => _showNotice(
-                  context,
-                  'Next level loading will be linked in Phase 5.',
-                ),
+                onPressed: () {
+                  final nextLevelNum = levelNumber + 1;
+                  if (nextLevelNum > difficulty.totalLevels) {
+                    _showNotice(context, 'You completed all levels in this category!');
+                    return;
+                  }
+
+                  // If level 2 or next level is supported:
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute<void>(
+                      builder: (context) => PuzzleScreen(
+                        difficulty: difficulty,
+                        levelNumber: nextLevelNum,
+                      ),
+                    ),
+                  );
+                },
                 icon: const Icon(Icons.arrow_forward_rounded),
                 label: const Text('Next Puzzle'),
               ),
@@ -139,10 +156,16 @@ class VictoryScreen extends StatelessWidget {
               // Replay Button
               OutlinedButton.icon(
                 key: const Key('victory_replay_button'),
-                onPressed: () => _showNotice(
-                  context,
-                  'Replay resets the puzzle board in Phase 3.',
-                ),
+                onPressed: () {
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute<void>(
+                      builder: (context) => PuzzleScreen(
+                        difficulty: difficulty,
+                        levelNumber: levelNumber,
+                      ),
+                    ),
+                  );
+                },
                 icon: const Icon(Icons.replay_rounded),
                 label: const Text('Replay Level'),
               ),
@@ -152,7 +175,6 @@ class VictoryScreen extends StatelessWidget {
               TextButton.icon(
                 key: const Key('victory_home_button'),
                 onPressed: () {
-                  // Navigate all the way back to the Home screen
                   Navigator.of(context).popUntil((route) => route.isFirst);
                 },
                 icon: const Icon(Icons.home_rounded),

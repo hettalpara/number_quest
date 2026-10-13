@@ -154,7 +154,7 @@ void main() {
 
       // Puzzle Screen open
       expect(find.text('Easy • Level 1'), findsOneWidget);
-      expect(find.text('Puzzle Engine Prototype'), findsOneWidget);
+      expect(find.text('Playable Arithmetic Crossword'), findsOneWidget);
       expect(find.byKey(const Key('puzzle_undo_button')), findsOneWidget);
       expect(find.byKey(const Key('puzzle_hint_button')), findsOneWidget);
 
@@ -164,40 +164,45 @@ void main() {
       expect(find.text('Easy Levels'), findsOneWidget);
     });
 
-    testWidgets('Victory preview displays demo badges and returns Home', (
-      WidgetTester tester,
-    ) async {
-      await setupPortraitDevice(tester);
-      await tester.pumpWidget(const NumberQuestApp());
-      await tester.pumpAndSettle();
+    testWidgets(
+      'Completing puzzle navigates to Victory screen and returns Home',
+      (WidgetTester tester) async {
+        await setupPortraitDevice(tester);
+        await tester.pumpWidget(const NumberQuestApp());
+        await tester.pumpAndSettle();
 
-      // Navigate to Puzzle
-      await tester.tap(find.byKey(const Key('difficulty_card_easy')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('level_tile_1')));
-      await tester.pumpAndSettle();
+        // Navigate to Puzzle
+        await tester.tap(find.byKey(const Key('difficulty_card_easy')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('level_tile_1')));
+        await tester.pumpAndSettle();
 
-      // Open Victory Preview
-      final victoryPreviewFinder = find.byKey(
-        const Key('preview_victory_button'),
-      );
-      await tester.ensureVisible(victoryPreviewFinder);
-      await tester.tap(victoryPreviewFinder);
-      await tester.pumpAndSettle();
+        // Tap blank cell at Pos(1, 2)
+        final blankCellFinder = find.byKey(const Key('cell_1_2'));
+        await tester.ensureVisible(blankCellFinder);
+        await tester.tap(blankCellFinder);
+        await tester.pumpAndSettle();
 
-      // Check Victory screen
-      expect(find.text('Level Completed!'), findsOneWidget);
-      expect(find.text('Victory Shell Prototype'), findsOneWidget);
-      expect(find.text('Coins (Demo)'), findsOneWidget);
+        // Tap solution tray tile (14)
+        final trayTile14Finder = find.byKey(const Key('tray_tile_tile_0_14'));
+        await tester.ensureVisible(trayTile14Finder);
+        await tester.tap(trayTile14Finder);
+        await tester.pumpAndSettle();
 
-      // Tap Back to Home
-      final homeButtonFinder = find.byKey(const Key('victory_home_button'));
-      await tester.ensureVisible(homeButtonFinder);
-      await tester.tap(homeButtonFinder);
-      await tester.pumpAndSettle();
+        // Check Victory screen appears naturally upon solving the equation
+        expect(find.text('Level Completed!'), findsOneWidget);
+        expect(find.text('Victory Shell Prototype'), findsOneWidget);
+        expect(find.text('Coins (Demo)'), findsOneWidget);
 
-      // Verified returned to Home screen root
-      expect(find.text('Number Quest'), findsOneWidget);
-    });
+        // Tap Back to Home
+        final homeButtonFinder = find.byKey(const Key('victory_home_button'));
+        await tester.ensureVisible(homeButtonFinder);
+        await tester.tap(homeButtonFinder);
+        await tester.pumpAndSettle();
+
+        // Verified returned to Home screen root
+        expect(find.text('Number Quest'), findsOneWidget);
+      },
+    );
   });
 }

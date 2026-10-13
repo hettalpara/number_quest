@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../../app/game_services.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/prototype_badge.dart';
-import '../../domain/models/difficulty_tier.dart';
+import '../../domain/domain.dart';
 import '../victory/victory_screen.dart';
+import 'puzzle_controller.dart';
+import 'sample_level.dart';
 
-/// Puzzle screen prototype displaying the board layout, number tray,
-/// and gameplay control bar.
+/// Playable puzzle screen for Number Quest.
 class PuzzleScreen extends StatefulWidget {
   final DifficultyTier difficulty;
   final int levelNumber;
+  final Level? customLevel;
 
   const PuzzleScreen({
     super.key,
     required this.difficulty,
     required this.levelNumber,
+    this.customLevel,
   });
 
   @override
@@ -22,14 +26,83 @@ class PuzzleScreen extends StatefulWidget {
 }
 
 class _PuzzleScreenState extends State<PuzzleScreen> {
-  // Prototype selection state for demonstrating visual feedback
-  int? _selectedCellId = 2; // Default select the blank cell for demo
+  late final PuzzleController _controller;
+  bool _hasNavigatedToVictory = false;
 
-  void _showPhaseNotice(String featureName, String plannedPhase) {
+  @override
+  void initState() {
+    super.initState();
+    final level = widget.customLevel ??
+        createSamplePuzzleLevel(
+          difficulty: widget.difficulty,
+          levelNumber: widget.levelNumber,
+        );
+    _controller = PuzzleController(level);
+
+    // Restore any active unfinished session
+    final savedSession = GameServices.progress.getActivePuzzle();
+    if (savedSession != null &&
+        savedSession.levelId == widget.levelNumber &&
+        savedSession.difficulty.toLowerCase() ==
+            widget.difficulty.displayName.toLowerCase()) {
+      _controller.restoreSession(savedSession);
+    }
+
+    _controller.addListener(_handleStateChange);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_handleStateChange);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _handleStateChange() async {
+    if (!mounted) return;
+    setState(() {});
+
+    if (!_controller.state.won) {
+      // Auto-save unfinished state for resume recovery
+      await GameServices.progress
+          .saveActivePuzzle(_controller.toActiveSession());
+    } else if (_controller.state.won && !_hasNavigatedToVictory) {
+      _hasNavigatedToVictory = true;
+
+      // Claim reward idempotently
+      final reward = await GameServices.progress.claimVictoryReward(
+        difficulty: widget.difficulty.displayName,
+        levelId: widget.levelNumber,
+        stars: _controller.state.starsEarned,
+      );
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context)
+            .push(
+          MaterialPageRoute<void>(
+            builder: (context) => VictoryScreen(
+              difficulty: widget.difficulty,
+              levelNumber: widget.levelNumber,
+              rewardResult: reward,
+            ),
+          ),
+        )
+            .then((_) {
+          // Reset navigation guard if user navigates back
+          if (mounted) {
+            _hasNavigatedToVictory = false;
+          }
+        });
+      });
+    }
+  }
+
+  void _showNotice(String message) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$featureName is planned for $plannedPhase.'),
+        content: Text(message),
         duration: const Duration(seconds: 2),
         backgroundColor: AppColors.textPrimary,
       ),
@@ -38,6 +111,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final state = _controller.state;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -52,54 +127,57 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: AppDimensions.spacingMd),
-            child: PrototypeBadge(label: 'BOARD PROTO'),
+            child: PrototypeBadge(label: 'PLAYABLE MVP'),
           ),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // Informative Prototype Banner
+            // Status and Instructions Banner
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppDimensions.spacingMd,
                 vertical: AppDimensions.spacingXs,
               ),
               child: PrototypeNoticeCard(
-                title: 'Puzzle Engine Prototype',
+                title: 'Playable Arithmetic Crossword',
                 description:
-                    'Equations below demonstrate the crossword layout (e.g. 2 × 14 = 28 intersecting 14 + 18 = 32). '
-                    'Live drag/drop tile placement & validation will arrive in Phases 2 & 3.',
+                    'Tap the blank cell to select it, then tap a tray tile to place. '
+                    'Tapping a placed number returns it to the tray.',
               ),
             ),
 
-            // Main Puzzle Board Area
+            // Dynamic Crossword Board
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppDimensions.spacingMd),
-                    child: _buildCrosswordBoard(),
+                  scrollDirection: Axis.horizontal,
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppDimensions.spacingMd),
+                      child: _buildBoard(state),
+                    ),
                   ),
                 ),
               ),
             ),
 
-            // Number Tray Prototype
-            _buildNumberTray(),
+            // Number Tray
+            _buildNumberTray(state),
 
-            // Control Action Bar (Undo, Hint, Check, Restart)
-            _buildControlBar(),
+            // Action Control Bar
+            _buildControlBar(state),
           ],
         ),
       ),
     );
   }
 
-  /// Builds a sample 5x5 grid showcasing intersecting equation strips:
-  /// Row 1 (horizontal): 2 × [?] = 28
-  /// Col 2 (vertical crossing at cell [1,2]): [?] + 18 = 32
-  Widget _buildCrosswordBoard() {
+  /// Builds the 2D crossword board from the controller's level grid.
+  Widget _buildBoard(PuzzleState state) {
+    final level = state.level;
+
     return Container(
       padding: const EdgeInsets.all(AppDimensions.spacingMd),
       decoration: BoxDecoration(
@@ -116,167 +194,167 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          // Row 0: Empty except vertical equation top
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-            ],
-          ),
-          const SizedBox(height: 6),
-
-          // Row 1: Horizontal Equation: 2 × [14] = 28
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildFixedTile('2'),
-              const SizedBox(width: 6),
-              _buildOperatorTile('×'),
-              const SizedBox(width: 6),
-              _buildBlankTile(cellId: 2, placeholderText: '?'),
-              const SizedBox(width: 6),
-              _buildOperatorTile('='),
-              const SizedBox(width: 6),
-              _buildFixedTile('28'),
-            ],
-          ),
-          const SizedBox(height: 6),
-
-          // Row 2: Vertical equation operator: +
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-              _buildOperatorTile('+'),
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-            ],
-          ),
-          const SizedBox(height: 6),
-
-          // Row 3: Vertical equation number: 18
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-              _buildFixedTile('18'),
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-            ],
-          ),
-          const SizedBox(height: 6),
-
-          // Row 4: Vertical equation equals: =
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-              _buildOperatorTile('='),
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-            ],
-          ),
-          const SizedBox(height: 6),
-
-          // Row 5: Vertical equation result: 32
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-              _buildFixedTile('32'),
-              _buildEmptyCell(),
-              _buildEmptyCell(),
-            ],
-          ),
-        ],
+        children: List.generate(level.rows, (r) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(level.cols, (c) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: _buildGridCell(state, Pos(r, c)),
+                );
+              }),
+            ),
+          );
+        }),
       ),
     );
   }
 
-  Widget _buildEmptyCell() {
-    return const SizedBox(width: 48, height: 48);
+  Widget _buildGridCell(PuzzleState state, Pos pos) {
+    final cell = state.level.cellAt(pos);
+    if (cell == null || cell.type == CellType.empty) {
+      return const SizedBox(
+        width: AppDimensions.defaultCellSize,
+        height: AppDimensions.defaultCellSize,
+      );
+    }
+
+    switch (cell.type) {
+      case CellType.empty:
+        return const SizedBox(
+          width: AppDimensions.defaultCellSize,
+          height: AppDimensions.defaultCellSize,
+        );
+
+      case CellType.number:
+        return _buildNumberCell(state, pos, cell);
+
+      case CellType.op:
+        return _buildOperatorCell(state, pos, cell.op);
+
+      case CellType.equals:
+        return _buildOperatorCell(state, pos, '=');
+    }
   }
 
-  Widget _buildFixedTile(String value) {
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: AppColors.tileFixed,
-        borderRadius: AppDimensions.borderRadiusSm,
-        border: Border.all(
-          color: AppColors.accentGold.withAlpha(120),
-          width: 1.2,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Text(value, style: AppTypography.tileNumber),
-    );
-  }
-
-  Widget _buildOperatorTile(String op) {
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: AppColors.tileOperator,
-        borderRadius: AppDimensions.borderRadiusSm,
-        border: Border.all(color: AppColors.border),
-      ),
-      alignment: Alignment.center,
-      child: Text(op, style: AppTypography.tileOperator),
-    );
-  }
-
-  Widget _buildBlankTile({
-    required int cellId,
-    required String placeholderText,
-  }) {
-    final isSelected = _selectedCellId == cellId;
-
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedCellId = isSelected ? null : cellId;
-        });
-      },
-      borderRadius: AppDimensions.borderRadiusSm,
-      child: Container(
-        width: 48,
-        height: 48,
+  Widget _buildNumberCell(PuzzleState state, Pos pos, Cell cell) {
+    if (!cell.isBlank) {
+      // Fixed Number Cell (Pale yellow background, dark bold text)
+      return Container(
+        key: Key('cell_${pos.r}_${pos.c}'),
+        width: AppDimensions.defaultCellSize,
+        height: AppDimensions.defaultCellSize,
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.tileSelected : AppColors.tileBlank,
+          color: AppColors.tileFixed,
           borderRadius: AppDimensions.borderRadiusSm,
           border: Border.all(
-            color: isSelected ? AppColors.accentGold : AppColors.primaryTeal,
-            width: isSelected ? 2.5 : 1.5,
+            color: AppColors.accentGold.withAlpha(120),
+            width: 1.2,
           ),
         ),
         alignment: Alignment.center,
+        child: Text('${cell.value}', style: AppTypography.tileNumber),
+      );
+    }
+
+    // Blank Cell
+    final isSelected = state.selectedPos == pos;
+    final isFilled = cell.placed != null;
+
+    // Check validation states of strips intersecting this cell
+    final intersectingStrips = state.level.strips
+        .where((s) => s.cells.contains(pos))
+        .toList();
+    final allCorrect =
+        intersectingStrips.isNotEmpty &&
+        intersectingStrips.every(
+          (s) => state.stripStates[s] == StripState.correct,
+        );
+    final anyWrong = intersectingStrips.any(
+      (s) => state.stripStates[s] == StripState.wrong,
+    );
+
+    // Border and fill styling
+    Color borderColor;
+    double borderWidth;
+    Color fillColor;
+
+    if (isSelected) {
+      borderColor = AppColors.accentGold;
+      borderWidth = 2.5;
+      fillColor = AppColors.tileSelected;
+    } else if (allCorrect) {
+      borderColor = AppColors.correctGreen;
+      borderWidth = 2.0;
+      fillColor = AppColors.tilePlaced;
+    } else if (anyWrong) {
+      borderColor = AppColors.wrongRed;
+      borderWidth = 2.0;
+      fillColor = AppColors.prototypeBadgeBg;
+    } else {
+      borderColor = isFilled ? AppColors.primaryTeal : AppColors.border;
+      borderWidth = 1.5;
+      fillColor = isFilled ? AppColors.tilePlaced : AppColors.tileBlank;
+    }
+
+    return InkWell(
+      key: Key('cell_${pos.r}_${pos.c}'),
+      onTap: () => _controller.selectCell(pos),
+      borderRadius: AppDimensions.borderRadiusSm,
+      child: Container(
+        width: AppDimensions.defaultCellSize,
+        height: AppDimensions.defaultCellSize,
+        decoration: BoxDecoration(
+          color: fillColor,
+          borderRadius: AppDimensions.borderRadiusSm,
+          border: Border.all(color: borderColor, width: borderWidth),
+        ),
+        alignment: Alignment.center,
         child: Text(
-          placeholderText,
+          isFilled ? '${cell.placed}' : '?',
           style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: isSelected ? AppColors.accentGold : AppColors.primaryTeal,
+            fontSize: isFilled ? 20 : 18,
+            fontWeight: FontWeight.w800,
+            color: isFilled
+                ? (anyWrong ? AppColors.wrongRed : AppColors.primaryTeal)
+                : (isSelected ? AppColors.accentGold : AppColors.textMuted),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildNumberTray() {
-    final trayNumbers = [14, 7, 21, 5];
+  Widget _buildOperatorCell(PuzzleState state, Pos pos, String symbol) {
+    // Determine if strip containing this operator is correct or wrong
+    final strip = state.level.strips
+        .where((s) => s.cells.contains(pos))
+        .firstOrNull;
+    final status = strip != null ? state.stripStates[strip] : null;
 
+    Color borderColor = AppColors.border;
+    if (status == StripState.correct) {
+      borderColor = AppColors.correctGreen.withAlpha(140);
+    } else if (status == StripState.wrong) {
+      borderColor = AppColors.wrongRed.withAlpha(140);
+    }
+
+    return Container(
+      key: Key('cell_${pos.r}_${pos.c}'),
+      width: AppDimensions.defaultCellSize,
+      height: AppDimensions.defaultCellSize,
+      decoration: BoxDecoration(
+        color: AppColors.tileOperator,
+        borderRadius: AppDimensions.borderRadiusSm,
+        border: Border.all(color: borderColor, width: 1.2),
+      ),
+      alignment: Alignment.center,
+      child: Text(symbol, style: AppTypography.tileOperator),
+    );
+  }
+
+  Widget _buildNumberTray(PuzzleState state) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppDimensions.spacingMd,
@@ -294,7 +372,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             children: [
               Flexible(
                 child: Text(
-                  'Number Tray (Prototype)',
+                  'Number Tray',
                   style: AppTypography.caption.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -304,9 +382,16 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
               const SizedBox(width: AppDimensions.spacingXs),
               Flexible(
                 child: Text(
-                  'Tap to test selection',
+                  state.selectedPos != null
+                      ? 'Tap tile to place'
+                      : 'Select a blank cell first',
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.textMuted,
+                    color: state.selectedPos != null
+                        ? AppColors.primaryTeal
+                        : AppColors.textMuted,
+                    fontWeight: state.selectedPos != null
+                        ? FontWeight.w600
+                        : FontWeight.normal,
                   ),
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
@@ -317,33 +402,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           const SizedBox(height: AppDimensions.spacingXs),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: trayNumbers.map((number) {
-              return InkWell(
-                onTap: () => _showPhaseNotice(
-                  'Tray number placement',
-                  'Phase 3 (Playable Puzzle)',
-                ),
-                borderRadius: AppDimensions.borderRadiusMd,
-                child: Container(
-                  width: AppDimensions.defaultTrayChipSize,
-                  height: AppDimensions.defaultTrayChipSize,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceWarm,
-                    borderRadius: AppDimensions.borderRadiusMd,
-                    border: Border.all(
-                      color: AppColors.primaryTeal.withAlpha(120),
-                      width: 1.5,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '$number',
-                    style: AppTypography.tileNumber.copyWith(
-                      color: AppColors.primaryTeal,
-                    ),
-                  ),
-                ),
-              );
+            children: state.trayTiles.map((tile) {
+              return _buildTrayTile(tile, state.selectedPos != null);
             }).toList(),
           ),
         ],
@@ -351,63 +411,103 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     );
   }
 
-  Widget _buildControlBar() {
+  Widget _buildTrayTile(TrayTile tile, bool hasSelection) {
+    final isAvailable = !tile.isPlaced;
+
+    return InkWell(
+      key: Key('tray_tile_${tile.id}'),
+      onTap: isAvailable
+          ? () {
+              if (hasSelection) {
+                _controller.placeTile(tile);
+              } else {
+                _showNotice('Please tap a blank cell on the board first.');
+              }
+            }
+          : null,
+      borderRadius: AppDimensions.borderRadiusMd,
+      child: Opacity(
+        opacity: isAvailable ? 1.0 : 0.28,
+        child: Container(
+          width: AppDimensions.defaultTrayChipSize,
+          height: AppDimensions.defaultTrayChipSize,
+          decoration: BoxDecoration(
+            color: isAvailable
+                ? AppColors.surfaceWarm
+                : AppColors.surfaceSubtle,
+            borderRadius: AppDimensions.borderRadiusMd,
+            border: Border.all(
+              color: isAvailable
+                  ? AppColors.primaryTeal.withAlpha(160)
+                  : AppColors.border,
+              width: 1.5,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            '${tile.value}',
+            style: AppTypography.tileNumber.copyWith(
+              color: isAvailable ? AppColors.primaryTeal : AppColors.textMuted,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildControlBar(PuzzleState state) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppDimensions.spacingMd,
         vertical: AppDimensions.spacingSm,
       ),
       color: AppColors.surface,
-      child: Column(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildControlButton(
-                key: const Key('puzzle_undo_button'),
-                icon: Icons.undo_rounded,
-                label: 'Undo',
-                onPressed: () => _showPhaseNotice('Undo', 'Phase 3'),
-              ),
-              _buildControlButton(
-                key: const Key('puzzle_hint_button'),
-                icon: Icons.lightbulb_outline_rounded,
-                label: 'Hint',
-                onPressed: () => _showPhaseNotice('Hint', 'Phase 3'),
-              ),
-              _buildControlButton(
-                key: const Key('puzzle_check_button'),
-                icon: Icons.check_circle_outline_rounded,
-                label: 'Check',
-                onPressed: () => _showPhaseNotice('Check Answer', 'Phase 3'),
-              ),
-              _buildControlButton(
-                key: const Key('puzzle_restart_button'),
-                icon: Icons.refresh_rounded,
-                label: 'Restart',
-                onPressed: () => _showPhaseNotice('Restart Puzzle', 'Phase 3'),
-              ),
-            ],
+          _buildControlButton(
+            key: const Key('puzzle_undo_button'),
+            icon: Icons.undo_rounded,
+            label: 'Undo',
+            isEnabled: state.canUndo,
+            onPressed: () => _controller.undo(),
           ),
-          const SizedBox(height: AppDimensions.spacingXs),
-          // Clean preview action for reviewing Victory screen in Phase 1
-          TextButton.icon(
-            key: const Key('preview_victory_button'),
+          _buildControlButton(
+            key: const Key('puzzle_hint_button'),
+            icon: Icons.lightbulb_outline_rounded,
+            label: 'Hint',
+            isEnabled: true,
+            onPressed: () =>
+                _showNotice('Hints will reveal a correct number in Phase 5.'),
+          ),
+          _buildControlButton(
+            key: const Key('puzzle_check_button'),
+            icon: Icons.check_circle_outline_rounded,
+            label: 'Check',
+            isEnabled: true,
             onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (context) => VictoryScreen(
-                    difficulty: widget.difficulty,
-                    levelNumber: widget.levelNumber,
-                  ),
-                ),
+              final correctCount = state.stripStates.values
+                  .where((s) => s == StripState.correct)
+                  .length;
+              final wrongCount = state.stripStates.values
+                  .where((s) => s == StripState.wrong)
+                  .length;
+              _showNotice(
+                'Validation: $correctCount correct, $wrongCount wrong. Equations validate automatically.',
               );
             },
-            icon: const Icon(Icons.emoji_events_outlined, size: 16),
-            label: const Text(
-              'Preview Victory Screen Prototype',
-              style: TextStyle(fontSize: 12),
-            ),
+          ),
+          _buildControlButton(
+            key: const Key('puzzle_restart_button'),
+            icon: Icons.refresh_rounded,
+            label: 'Restart',
+            isEnabled: true,
+            onPressed: () {
+              _controller.restart();
+              GameServices.progress.clearActivePuzzle();
+              _hasNavigatedToVictory = false;
+              _showNotice('Puzzle restarted.');
+            },
           ),
         ],
       ),
@@ -418,11 +518,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     required Key key,
     required IconData icon,
     required String label,
+    required bool isEnabled,
     required VoidCallback onPressed,
   }) {
+    final color = isEnabled ? AppColors.textPrimary : AppColors.lockedGrey;
+
     return InkWell(
       key: key,
-      onTap: onPressed,
+      onTap: isEnabled ? onPressed : null,
       borderRadius: AppDimensions.borderRadiusSm,
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -432,14 +535,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 22, color: AppColors.textSecondary),
+            Icon(icon, size: 22, color: color),
             const SizedBox(height: 2),
-            Text(
-              label,
-              style: AppTypography.caption.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
+            Text(label, style: AppTypography.caption.copyWith(color: color)),
           ],
         ),
       ),

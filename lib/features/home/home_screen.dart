@@ -1,18 +1,32 @@
 import 'package:flutter/material.dart';
 
+import '../../app/game_services.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/prototype_badge.dart';
 import '../../domain/models/difficulty_tier.dart';
 import '../level_selection/level_selection_screen.dart';
 import '../progression/progress_screen.dart';
+import '../puzzle/puzzle_screen.dart';
 import '../settings/settings_screen.dart';
 
 /// The Home screen for Number Quest.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final coins = GameServices.progress.coins;
+    final activeSession = GameServices.progress.getActivePuzzle();
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -24,12 +38,12 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Top Bar: Prototype Status & Coin Balance
+              // Top Bar: Status Badge & Actual Coin Balance
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const PrototypeBadge(label: 'FOUNDATION V1'),
-                  _buildCoinPill(context),
+                  const PrototypeBadge(label: 'OFFLINE V1'),
+                  _buildCoinPill(coins),
                 ],
               ),
               const SizedBox(height: AppDimensions.spacingXl),
@@ -71,30 +85,62 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppDimensions.spacingXl),
 
-              // Prominent Play Button
+              // Prominent Action Button: Resume or Play
               ElevatedButton(
                 key: const Key('home_play_button'),
                 onPressed: () {
-                  // Direct shortcut to Easy level selection
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (context) => const LevelSelectionScreen(
-                        difficulty: DifficultyTier.easy,
+                  if (activeSession != null) {
+                    // Resume unfinished puzzle
+                    final tier = DifficultyTier.values.firstWhere(
+                      (t) =>
+                          t.displayName.toLowerCase() ==
+                          activeSession.difficulty.toLowerCase(),
+                      orElse: () => DifficultyTier.easy,
+                    );
+                    Navigator.of(context)
+                        .push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => PuzzleScreen(
+                          difficulty: tier,
+                          levelNumber: activeSession.levelId,
+                        ),
                       ),
-                    ),
-                  );
+                    )
+                        .then((_) => _refresh());
+                  } else {
+                    // Start from Easy level selection
+                    Navigator.of(context)
+                        .push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => const LevelSelectionScreen(
+                          difficulty: DifficultyTier.easy,
+                        ),
+                      ),
+                    )
+                        .then((_) => _refresh());
+                  }
                 },
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     vertical: AppDimensions.spacingMd,
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.play_arrow_rounded, size: 26),
-                    SizedBox(width: AppDimensions.spacingXs),
-                    Text('Play Number Quest', style: AppTypography.labelLarge),
+                    Icon(
+                      activeSession != null
+                          ? Icons.play_circle_filled_rounded
+                          : Icons.play_arrow_rounded,
+                      size: 26,
+                    ),
+                    const SizedBox(width: AppDimensions.spacingXs),
+                    Text(
+                      activeSession != null
+                          ? 'Continue (${activeSession.difficulty} • Level ${activeSession.levelId})'
+                          : 'Play Number Quest',
+                      style: AppTypography.labelLarge,
+                    ),
                   ],
                 ),
               ),
@@ -124,11 +170,13 @@ class HomeScreen extends StatelessWidget {
                     child: OutlinedButton.icon(
                       key: const Key('home_progress_button'),
                       onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (context) => const ProgressScreen(),
-                          ),
-                        );
+                        Navigator.of(context)
+                            .push(
+                              MaterialPageRoute<void>(
+                                builder: (context) => const ProgressScreen(),
+                              ),
+                            )
+                            .then((_) => _refresh());
                       },
                       icon: const Icon(Icons.insights_rounded, size: 20),
                       label: const FittedBox(
@@ -142,11 +190,13 @@ class HomeScreen extends StatelessWidget {
                     child: OutlinedButton.icon(
                       key: const Key('home_settings_button'),
                       onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (context) => const SettingsScreen(),
-                          ),
-                        );
+                        Navigator.of(context)
+                            .push(
+                              MaterialPageRoute<void>(
+                                builder: (context) => const SettingsScreen(),
+                              ),
+                            )
+                            .then((_) => _refresh());
                       },
                       icon: const Icon(Icons.settings_rounded, size: 20),
                       label: const FittedBox(
@@ -165,65 +215,58 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCoinPill(BuildContext context) {
-    return Tooltip(
-      message: 'Demo Coin Balance (Persistence arriving in Phase 5)',
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.spacingMd,
-          vertical: AppDimensions.spacingXs,
+  Widget _buildCoinPill(int coins) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.spacingMd,
+        vertical: AppDimensions.spacingXs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.goldLight,
+        borderRadius: AppDimensions.borderRadiusPill,
+        border: Border.all(
+          color: AppColors.accentGold.withAlpha(160),
+          width: 1.5,
         ),
-        decoration: BoxDecoration(
-          color: AppColors.goldLight,
-          borderRadius: AppDimensions.borderRadiusPill,
-          border: Border.all(
-            color: AppColors.accentGold.withAlpha(160),
-            width: 1.5,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.monetization_on_rounded,
+            color: AppColors.accentGold,
+            size: 20,
           ),
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.monetization_on_rounded,
-              color: AppColors.accentGold,
-              size: 20,
+          const SizedBox(width: 6),
+          Text(
+            '$coins',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: AppColors.goldDark,
             ),
-            SizedBox(width: 6),
-            Text(
-              '100',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: AppColors.goldDark,
-              ),
-            ),
-            SizedBox(width: 4),
-            Text(
-              '(Demo)',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildDifficultyCard(BuildContext context, DifficultyTier tier) {
+    final highestUnlocked =
+        GameServices.progress.getHighestUnlockedLevel(tier.displayName);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: AppDimensions.spacingSm),
       child: InkWell(
         key: Key('difficulty_card_${tier.name}'),
         onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (context) => LevelSelectionScreen(difficulty: tier),
-            ),
-          );
+          Navigator.of(context)
+              .push(
+                MaterialPageRoute<void>(
+                  builder: (context) => LevelSelectionScreen(difficulty: tier),
+                ),
+              )
+              .then((_) => _refresh());
         },
         borderRadius: AppDimensions.borderRadiusLg,
         child: Ink(
@@ -268,7 +311,7 @@ class HomeScreen extends StatelessWidget {
                         const SizedBox(width: AppDimensions.spacingXs),
                         Flexible(
                           child: Text(
-                            '(${tier.totalLevels} levels)',
+                            '(Unlocked: $highestUnlocked / ${tier.totalLevels})',
                             style: AppTypography.caption,
                             overflow: TextOverflow.ellipsis,
                           ),

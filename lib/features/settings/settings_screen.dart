@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/game_services.dart';
 import '../../core/theme/theme.dart';
-import '../../core/widgets/prototype_badge.dart';
 
 /// Settings screen for managing user preferences and application controls.
 class SettingsScreen extends StatefulWidget {
@@ -12,43 +12,59 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _soundEnabled = true;
-  bool _hapticsEnabled = true;
+  late bool _soundEnabled;
+  late bool _hapticsEnabled;
 
-  void _showNotice(String feature) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature persistence will be implemented in Phase 5.'),
-        duration: const Duration(seconds: 2),
-        backgroundColor: AppColors.textPrimary,
-      ),
-    );
+  @override
+  void initState() {
+    super.initState();
+    _soundEnabled = GameServices.progress.soundEnabled;
+    _hapticsEnabled = GameServices.progress.hapticsEnabled;
+  }
+
+  void _onSoundToggled(bool value) async {
+    setState(() => _soundEnabled = value);
+    await GameServices.progress.setSoundEnabled(value);
+  }
+
+  void _onHapticsToggled(bool value) async {
+    setState(() => _hapticsEnabled = value);
+    await GameServices.progress.setHapticsEnabled(value);
   }
 
   void _confirmReset() {
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Reset Progress?'),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Reset Saved Progress?'),
         content: const Text(
-          'In this prototype phase, no actual game progress or settings are saved locally yet. '
-          'Local reset functionality will be wired to the persistence repository in Phase 5.',
+          'This will permanently reset your completed levels, star ratings, '
+          'coin balance, and any unfinished puzzle back to the initial state. '
+          'Sound and haptic preferences will be preserved.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.wrongRed,
             ),
-            onPressed: () {
-              Navigator.of(context).pop();
-              _showNotice('Progress reset');
+            onPressed: () async {
+              Navigator.of(dialogContext).pop();
+              await GameServices.progress.resetAllProgress();
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('All level progress has been reset.'),
+                    duration: Duration(seconds: 2),
+                    backgroundColor: AppColors.textPrimary,
+                  ),
+                );
+              }
             },
-            child: const Text('Reset (Demo)'),
+            child: const Text('Reset All Progress'),
           ),
         ],
       ),
@@ -66,25 +82,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: AppDimensions.spacingMd),
-            child: PrototypeBadge(label: 'PREFERENCES'),
-          ),
-        ],
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppDimensions.spacingMd),
           children: [
-            const PrototypeNoticeCard(
-              title: 'Settings Prototype',
-              description:
-                  'Toggles update ephemeral in-memory state during this phase. '
-                  'Persistent local storage (SharedPreferences / Hive) will be integrated in Phase 5.',
-            ),
-            const SizedBox(height: AppDimensions.spacingLg),
-
             // Gameplay Experience Section
             _buildSectionHeader('Gameplay Experience'),
             Card(
@@ -96,12 +98,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     activeThumbColor: AppColors.primaryTeal,
                     title: const Text('Sound Effects'),
                     subtitle: const Text(
-                      'Puzzle audio effects (arriving in Phase 7)',
+                      'Audio feedback preference (Audio engine arrives in Phase 7)',
                     ),
-                    onChanged: (val) {
-                      setState(() => _soundEnabled = val);
-                      _showNotice('Sound preference');
-                    },
+                    onChanged: _onSoundToggled,
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   SwitchListTile(
@@ -110,12 +109,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     activeThumbColor: AppColors.primaryTeal,
                     title: const Text('Haptic Feedback'),
                     subtitle: const Text(
-                      'Vibrations on tile placement (Phase 7)',
+                      'Vibration preference (Haptics driver arrives in Phase 7)',
                     ),
-                    onChanged: (val) {
-                      setState(() => _hapticsEnabled = val);
-                      _showNotice('Haptic preference');
-                    },
+                    onChanged: _onHapticsToggled,
                   ),
                 ],
               ),
@@ -131,12 +127,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   color: AppColors.primaryTeal,
                 ),
                 title: const Text('Color Theme'),
-                subtitle: const Text('Warm Ivory (Default)'),
+                subtitle: const Text('Warm Ivory (Dark mode unavailable in this version)'),
                 trailing: const Icon(
                   Icons.check_circle_rounded,
                   color: AppColors.primaryTeal,
                 ),
-                onTap: () => _showNotice('Dark theme option'),
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Theme customization is unavailable in this version.'),
+                      duration: Duration(seconds: 2),
+                      backgroundColor: AppColors.textPrimary,
+                    ),
+                  );
+                },
               ),
             ),
             const SizedBox(height: AppDimensions.spacingLg),
@@ -152,7 +156,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       color: AppColors.textSecondary,
                     ),
                     title: Text('Version'),
-                    subtitle: Text('1.0.0 (Phase 1 Project Foundation)'),
+                    subtitle: Text('1.0.0 (Phase 5: Progression & Persistence)'),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   const ListTile(
@@ -161,7 +165,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       color: AppColors.textSecondary,
                     ),
                     title: Text('Engine Architecture'),
-                    subtitle: Text('Pure Dart Arithmetic Crossword Engine'),
+                    subtitle: Text('Offline-first Pure Dart Arithmetic Engine'),
                   ),
                 ],
               ),
@@ -186,7 +190,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 subtitle: const Text(
-                  'Clears completed puzzles and earned stars',
+                  'Clears completed puzzles, coins, and earned stars',
                 ),
                 onTap: _confirmReset,
               ),
@@ -213,3 +217,4 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
+

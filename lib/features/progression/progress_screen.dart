@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../../app/game_services.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/prototype_badge.dart';
 import '../../domain/models/difficulty_tier.dart';
 
-/// Progress screen displaying player statistics and level completion overview.
+/// Progress screen displaying authentic player statistics and level completion overview.
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final completedTotal = GameServices.progress.totalCompletedCount;
+    final starsTotal = GameServices.progress.totalStarsEarned;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -22,7 +26,7 @@ class ProgressScreen extends StatelessWidget {
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: AppDimensions.spacingMd),
-            child: PrototypeBadge(label: 'DEMO STATS'),
+            child: PrototypeBadge(label: 'OFFLINE STATS'),
           ),
         ],
       ),
@@ -33,10 +37,10 @@ class ProgressScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const PrototypeNoticeCard(
-                title: 'Progress Tracking Prototype',
+                title: 'Player Achievements & Progression',
                 description:
-                    'All figures shown below are placeholder demonstration values. '
-                    'Local persistence and actual completion recording will be added in Phase 5.',
+                    'All completions and earned stars are recorded locally. '
+                    'Replaying completed puzzles preserves your highest star records.',
               ),
               const SizedBox(height: AppDimensions.spacingLg),
 
@@ -48,7 +52,7 @@ class ProgressScreen extends StatelessWidget {
                       icon: Icons.check_circle_outline_rounded,
                       iconColor: AppColors.primaryTeal,
                       title: 'Completed',
-                      value: '0 / 225',
+                      value: '$completedTotal / 225',
                       subtitle: 'Puzzles',
                     ),
                   ),
@@ -58,18 +62,18 @@ class ProgressScreen extends StatelessWidget {
                       icon: Icons.star_outline_rounded,
                       iconColor: AppColors.accentGold,
                       title: 'Stars',
-                      value: '0 / 675',
+                      value: '$starsTotal / 675',
                       subtitle: 'Earned',
                     ),
                   ),
                   const SizedBox(width: AppDimensions.spacingSm),
                   Expanded(
                     child: _buildSummaryCard(
-                      icon: Icons.local_fire_department_outlined,
-                      iconColor: AppColors.prototypeBadge,
-                      title: 'Streak',
-                      value: '0 Days',
-                      subtitle: 'Daily Play',
+                      icon: Icons.account_balance_wallet_outlined,
+                      iconColor: AppColors.primaryTeal,
+                      title: 'Coins',
+                      value: '${GameServices.progress.coins}',
+                      subtitle: 'Balance',
                     ),
                   ),
                 ],
@@ -128,10 +132,7 @@ class ProgressScreen extends StatelessWidget {
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              subtitle,
-              style: AppTypography.caption.copyWith(fontSize: 10),
-            ),
+            child: Text(subtitle, style: AppTypography.caption.copyWith(fontSize: 10)),
           ),
         ],
       ),
@@ -139,6 +140,16 @@ class ProgressScreen extends StatelessWidget {
   }
 
   Widget _buildTierProgressItem(DifficultyTier tier) {
+    var tierCompleted = 0;
+    for (var i = 1; i <= tier.totalLevels; i++) {
+      if (GameServices.progress.isLevelCompleted(tier.displayName, i)) {
+        tierCompleted++;
+      }
+    }
+
+    final ratio = tier.totalLevels > 0 ? (tierCompleted / tier.totalLevels) : 0.0;
+    final percentage = (ratio * 100).toInt();
+
     return Container(
       margin: const EdgeInsets.only(bottom: AppDimensions.spacingSm),
       padding: const EdgeInsets.all(AppDimensions.spacingMd),
@@ -155,21 +166,19 @@ class ProgressScreen extends StatelessWidget {
             children: [
               Text(tier.displayName, style: AppTypography.titleMedium),
               Text(
-                '0 / ${tier.totalLevels} (0%)',
-                style: AppTypography.caption.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                '$tierCompleted / ${tier.totalLevels} ($percentage%)',
+                style: AppTypography.caption.copyWith(fontWeight: FontWeight.w700),
               ),
             ],
           ),
           const SizedBox(height: 8),
           ClipRRect(
             borderRadius: AppDimensions.borderRadiusPill,
-            child: const LinearProgressIndicator(
-              value: 0.0,
+            child: LinearProgressIndicator(
+              value: ratio,
               minHeight: 8,
               backgroundColor: AppColors.surfaceSubtle,
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryTeal),
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryTeal),
             ),
           ),
         ],
