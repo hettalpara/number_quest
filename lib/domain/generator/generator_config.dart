@@ -45,35 +45,37 @@ class GeneratorConfig {
     );
   }
 
-  /// Factory for Medium difficulty: 3–4 strips, introduces multiplication.
-  factory GeneratorConfig.medium({int targetBlanks = 2, int targetDecoys = 2}) {
+  /// Factory for Medium difficulty: 5–7 connected strips, all 4 operators with exact division,
+  /// irregular crossword layout with gaps between equation groups.
+  factory GeneratorConfig.medium({int targetBlanks = 3, int targetDecoys = 2}) {
     return GeneratorConfig(
       tier: DifficultyTier.medium,
       templates: const [
-        GridTemplate.ladder3,
-        GridTemplate.doubleV3,
-        GridTemplate.window4,
+        GridTemplate.mediumTwinLoops6,
+        GridTemplate.mediumStaggered7,
+        GridTemplate.irregularCross5,
+        GridTemplate.doubleCross5,
+        GridTemplate.grid5,
       ],
-      allowedOperators: const ['+', '-', 'x'],
+      allowedOperators: const ['+', '-', 'x', '/'],
       minOperand: 1,
       maxOperand: 30,
       maxResult: 60,
       targetBlanks: targetBlanks,
       targetDecoys: targetDecoys,
-      maxAttempts: 80,
+      maxAttempts: 100,
     );
   }
 
-  /// Factory for Hard difficulty: 5–6 interconnected crossword strips, all 4 operators with exact division.
+  /// Factory for Hard difficulty: 6–8 dense interconnected crossword strips, all 4 operators with exact division.
   factory GeneratorConfig.hard({int targetBlanks = 4, int targetDecoys = 3}) {
     return GeneratorConfig(
       tier: DifficultyTier.hard,
       templates: const [
-        GridTemplate.grid5,
-        GridTemplate.doubleCross5,
-        GridTemplate.irregularCross5,
         GridTemplate.dense6,
         GridTemplate.staggered6,
+        GridTemplate.mediumStaggered7,
+        GridTemplate.doubleCross5,
       ],
       allowedOperators: const ['+', '-', 'x', '/'],
       minOperand: 1,

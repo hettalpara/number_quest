@@ -216,15 +216,11 @@ void main() {
       expect(hard.tray.length, greaterThan(easy.tray.length));
     });
 
-    test(
-      'Division operations in Hard satisfy exact division and non-zero divisor',
-      () {
-        final hardResult = PuzzleGenerator.generate(
-          config: GeneratorConfig.hard(),
-          seed: 4321,
-        );
-        expect(hardResult.success, isTrue);
-        final level = hardResult.level!;
+    test('Division operations in Medium and Hard satisfy exact division and non-zero divisor', () {
+      for (final config in [GeneratorConfig.medium(), GeneratorConfig.hard()]) {
+        final result = PuzzleGenerator.generate(config: config, seed: 4321);
+        expect(result.success, isTrue);
+        final level = result.level!;
 
         for (final strip in level.strips) {
           final opCell = level.cellAt(strip.opPos)!;
@@ -246,8 +242,30 @@ void main() {
             );
           }
         }
-      },
-    );
+      }
+    });
+
+    test('Medium puzzles feature 5 to 7 connected strips with multiple shared intersections', () {
+      final mediumResult = PuzzleGenerator.generate(
+        config: GeneratorConfig.medium(),
+        seed: 777,
+      );
+      expect(mediumResult.success, isTrue);
+      final level = mediumResult.level!;
+
+      expect(level.strips.length, inInclusiveRange(5, 7));
+
+      // Calculate number of shared cell intersections
+      final sharedPositions = <Pos>{};
+      for (var i = 0; i < level.strips.length; i++) {
+        for (var j = i + 1; j < level.strips.length; j++) {
+          sharedPositions.addAll(
+            level.strips[i].sharedPositionsWith(level.strips[j]),
+          );
+        }
+      }
+      expect(sharedPositions.length, greaterThanOrEqualTo(4));
+    });
 
     test('Generator rejects duplicate canonical puzzle candidates', () {
       final config = GeneratorConfig.easy();

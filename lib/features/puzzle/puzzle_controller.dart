@@ -317,6 +317,44 @@ class PuzzleController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Reveals and places the correct number tile into an unfilled or wrong blank cell.
+  bool useHint() {
+    if (state.won) return false;
+
+    // Find first unfilled or incorrectly placed blank
+    Pos? targetPos;
+    for (final pos in _currentLevel.blankPositions) {
+      final cell = _currentLevel.cellAt(pos);
+      if (cell != null && (cell.placed == null || cell.placed != cell.value)) {
+        targetPos = pos;
+        break;
+      }
+    }
+
+    if (targetPos == null) return false;
+
+    final cell = _currentLevel.cellAt(targetPos)!;
+
+    // If cell has a placed tile, return it first
+    if (cell.placed != null) {
+      returnTileAt(targetPos);
+    }
+
+    // Find matching available tile in tray
+    final tileIndex = _trayTiles.indexWhere(
+      (t) => !t.isPlaced && t.value == cell.value,
+    );
+    if (tileIndex == -1) return false;
+
+    final tile = _trayTiles[tileIndex];
+    _selectedPos = targetPos;
+    placeTile(tile);
+
+    _hintsUsed++;
+    notifyListeners();
+    return true;
+  }
+
   /// Exports current in-progress state for local storage persistence.
   ActivePuzzleSession toActiveSession() {
     final placedMap = <Pos, int>{};

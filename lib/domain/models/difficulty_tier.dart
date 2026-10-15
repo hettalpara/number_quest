@@ -9,16 +9,17 @@ enum DifficultyTier {
   ),
   medium(
     displayName: 'Medium',
-    operatorsSummary: '+, -, ×',
-    description: 'Introduces multiplication with moderate numbers',
-    stripsRange: '3–4 strips',
+    operatorsSummary: '+, -, ×, ÷',
+    description: 'Connected equation networks with gaps & shared cells',
+    stripsRange: '5–7 strips',
     totalLevels: 200,
   ),
   hard(
     displayName: 'Hard',
     operatorsSummary: '+, -, ×, ÷',
-    description: 'Interconnected crossword grids with all 4 operators & decoys',
-    stripsRange: '5–6 strips',
+    description:
+        'Complex interconnected crossword layouts with multi-step deduction',
+    stripsRange: '6–8 strips',
     totalLevels: 100,
   );
 

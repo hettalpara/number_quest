@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../app/game_services.dart';
 import '../../core/theme/theme.dart';
-import '../../core/widgets/prototype_badge.dart';
+import '../../core/widgets/widgets.dart';
+import '../../data/persistence/progress_repository.dart';
 import '../../domain/models/difficulty_tier.dart';
+import '../level_selection/difficulty_selection_screen.dart';
 import '../level_selection/level_selection_screen.dart';
 import '../progression/progress_screen.dart';
 import '../puzzle/puzzle_screen.dart';
 import '../settings/settings_screen.dart';
 
-/// The Home screen for Number Quest.
+/// The Redesigned Home screen for Number Quest — Soft Pop Minimalism.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -22,6 +24,27 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
+  void _onBottomNavSelected(int index) {
+    if (index == 0) return; // Already on Home
+    if (index == 1) {
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute<void>(
+              builder: (context) => const ProgressScreen(),
+            ),
+          )
+          .then((_) => _refresh());
+    } else if (index == 2) {
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute<void>(
+              builder: (context) => const SettingsScreen(),
+            ),
+          )
+          .then((_) => _refresh());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final coins = GameServices.progress.coins;
@@ -30,310 +53,325 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.spacingLg,
-            vertical: AppDimensions.spacingMd,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Top Bar: Status Badge & Actual Coin Balance
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const PrototypeBadge(label: 'OFFLINE V1'),
-                  _buildCoinPill(coins),
-                ],
+        bottom: false,
+        child: Column(
+          children: [
+            // Top App Bar: Coins
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [AppCoinPill(coins: coins)],
               ),
-              const SizedBox(height: AppDimensions.spacingXl),
+            ),
 
-              // Hero Title Section
-              Center(
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(AppDimensions.spacingMd),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryTealLight,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.primaryTeal.withAlpha(50),
-                          width: 2,
+            // Scrollable Content
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 540),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.spacingLg,
+                      vertical: AppDimensions.spacingSm,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Brand Hero Logo with Mountain Wave Backdrop
+                        const BrandHeader(height: 175),
+                        const SizedBox(height: AppDimensions.spacingLg),
+
+                        // Prominent Continue Button (when active session exists or default)
+                        _buildContinueButton(activeSession),
+                        const SizedBox(height: AppDimensions.spacingSm),
+
+                        // Secondary Action: Play New / Select Difficulty
+                        _buildPlayNewButton(),
+                        const SizedBox(height: AppDimensions.spacingXl),
+
+                        // Section Title: Choose Difficulty
+                        const Text(
+                          'Choose Difficulty',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
-                      ),
-                      child: const Icon(
-                        Icons.calculate_rounded,
-                        size: 40,
-                        color: AppColors.primaryTeal,
-                      ),
-                    ),
-                    const SizedBox(height: AppDimensions.spacingSm),
-                    const Text(
-                      'Number Quest',
-                      style: AppTypography.displayLarge,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppDimensions.spacingXxs),
-                    const Text(
-                      'Original Arithmetic Crossword Puzzle',
-                      style: AppTypography.bodyMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppDimensions.spacingXl),
+                        const SizedBox(height: AppDimensions.spacingSm),
 
-              // Prominent Action Button: Resume or Play
-              ElevatedButton(
-                key: const Key('home_play_button'),
-                onPressed: () {
-                  if (activeSession != null) {
-                    // Resume unfinished puzzle
-                    final tier = DifficultyTier.values.firstWhere(
-                      (t) =>
-                          t.displayName.toLowerCase() ==
-                          activeSession.difficulty.toLowerCase(),
-                      orElse: () => DifficultyTier.easy,
-                    );
-                    Navigator.of(context)
-                        .push(
-                          MaterialPageRoute<void>(
-                            builder: (context) => PuzzleScreen(
-                              difficulty: tier,
-                              levelNumber: activeSession.levelId,
-                            ),
-                          ),
-                        )
-                        .then((_) => _refresh());
-                  } else {
-                    // Start from Easy level selection
-                    Navigator.of(context)
-                        .push(
-                          MaterialPageRoute<void>(
-                            builder: (context) => const LevelSelectionScreen(
-                              difficulty: DifficultyTier.easy,
-                            ),
-                          ),
-                        )
-                        .then((_) => _refresh());
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AppDimensions.spacingMd,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      activeSession != null
-                          ? Icons.play_circle_filled_rounded
-                          : Icons.play_arrow_rounded,
-                      size: 26,
-                    ),
-                    const SizedBox(width: AppDimensions.spacingXs),
-                    Text(
-                      activeSession != null
-                          ? 'Continue (${activeSession.difficulty} • Level ${activeSession.levelId})'
-                          : 'Play Number Quest',
-                      style: AppTypography.labelLarge,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppDimensions.spacingXl),
+                        // 3 Difficulty Cards (Easy, Medium, Hard)
+                        _buildDifficultyCardsRow(context),
+                        const SizedBox(height: AppDimensions.spacingLg),
 
-              // Difficulty Section Header
-              const Row(
-                children: [
-                  Text(
-                    'Difficulty Categories',
-                    style: AppTypography.titleLarge,
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppDimensions.spacingSm),
-
-              // 3 Difficulty Cards (Easy, Medium, Hard)
-              ...DifficultyTier.values.map(
-                (tier) => _buildDifficultyCard(context, tier),
-              ),
-              const SizedBox(height: AppDimensions.spacingMd),
-
-              // Bottom Actions: Progress & Settings
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('home_progress_button'),
-                      onPressed: () {
-                        Navigator.of(context)
-                            .push(
-                              MaterialPageRoute<void>(
-                                builder: (context) => const ProgressScreen(),
+                        // Secondary quick entry shortcuts (Preserving test keys)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                key: const Key('home_progress_button'),
+                                onPressed: () {
+                                  Navigator.of(context)
+                                      .push(
+                                        MaterialPageRoute<void>(
+                                          builder: (context) =>
+                                              const ProgressScreen(),
+                                        ),
+                                      )
+                                      .then((_) => _refresh());
+                                },
+                                icon: const Icon(
+                                  Icons.bar_chart_rounded,
+                                  size: 18,
+                                ),
+                                label: const Text('Progress'),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
                               ),
-                            )
-                            .then((_) => _refresh());
-                      },
-                      icon: const Icon(Icons.insights_rounded, size: 20),
-                      label: const FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('Progress'),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppDimensions.spacingMd),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('home_settings_button'),
-                      onPressed: () {
-                        Navigator.of(context)
-                            .push(
-                              MaterialPageRoute<void>(
-                                builder: (context) => const SettingsScreen(),
+                            ),
+                            const SizedBox(width: AppDimensions.spacingSm),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                key: const Key('home_settings_button'),
+                                onPressed: () {
+                                  Navigator.of(context)
+                                      .push(
+                                        MaterialPageRoute<void>(
+                                          builder: (context) =>
+                                              const SettingsScreen(),
+                                        ),
+                                      )
+                                      .then((_) => _refresh());
+                                },
+                                icon: const Icon(
+                                  Icons.settings_rounded,
+                                  size: 18,
+                                ),
+                                label: const Text('Settings'),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
                               ),
-                            )
-                            .then((_) => _refresh());
-                      },
-                      icon: const Icon(Icons.settings_rounded, size: 20),
-                      label: const FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('Settings'),
-                      ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppDimensions.spacingMd),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
-              const SizedBox(height: AppDimensions.spacingMd),
-            ],
-          ),
+            ),
+
+            // Bottom Navigation Bar
+            AppBottomNav(
+              currentIndex: 0,
+              onIndexSelected: _onBottomNavSelected,
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildCoinPill(int coins) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.spacingMd,
-        vertical: AppDimensions.spacingXs,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.goldLight,
-        borderRadius: AppDimensions.borderRadiusPill,
-        border: Border.all(
-          color: AppColors.accentGold.withAlpha(160),
-          width: 1.5,
-        ),
+  Widget _buildContinueButton(ActivePuzzleSession? activeSession) {
+    return ElevatedButton(
+      key: const Key('home_play_button'),
+      onPressed: () {
+        if (activeSession != null) {
+          final tier = DifficultyTier.values.firstWhere(
+            (t) =>
+                t.displayName.toLowerCase() ==
+                activeSession.difficulty.toLowerCase(),
+            orElse: () => DifficultyTier.easy,
+          );
+          Navigator.of(context)
+              .push(
+                MaterialPageRoute<void>(
+                  builder: (context) => PuzzleScreen(
+                    difficulty: tier,
+                    levelNumber: activeSession.levelId,
+                  ),
+                ),
+              )
+              .then((_) => _refresh());
+        } else {
+          Navigator.of(context)
+              .push(
+                MaterialPageRoute<void>(
+                  builder: (context) => const LevelSelectionScreen(
+                    difficulty: DifficultyTier.easy,
+                  ),
+                ),
+              )
+              .then((_) => _refresh());
+        }
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primaryTeal,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 2,
+        shadowColor: AppColors.primaryTeal.withAlpha(60),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.monetization_on_rounded,
-            color: AppColors.accentGold,
-            size: 20,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            '$coins',
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: AppColors.goldDark,
-            ),
+          const Icon(Icons.play_arrow_rounded, size: 28),
+          const SizedBox(width: 8),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                activeSession != null ? 'Continue' : 'Play Number Quest',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.2,
+                ),
+              ),
+              if (activeSession != null)
+                Text(
+                  '${activeSession.difficulty} • Level ${activeSession.levelId}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white.withAlpha(220),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildDifficultyCard(BuildContext context, DifficultyTier tier) {
-    final highestUnlocked = GameServices.progress.getHighestUnlockedLevel(
-      tier.displayName,
+  Widget _buildPlayNewButton() {
+    return OutlinedButton.icon(
+      onPressed: () {
+        Navigator.of(context)
+            .push(
+              MaterialPageRoute<void>(
+                builder: (context) => const DifficultySelectionScreen(),
+              ),
+            )
+            .then((_) => _refresh());
+      },
+      icon: const Icon(Icons.grid_view_rounded, size: 20),
+      label: const Text('Play New'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.primaryTeal,
+        side: const BorderSide(color: AppColors.primaryTeal, width: 1.5),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
     );
+  }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppDimensions.spacingSm),
-      child: InkWell(
-        key: Key('difficulty_card_${tier.name}'),
-        onTap: () {
-          Navigator.of(context)
-              .push(
-                MaterialPageRoute<void>(
-                  builder: (context) => LevelSelectionScreen(difficulty: tier),
-                ),
-              )
-              .then((_) => _refresh());
-        },
-        borderRadius: AppDimensions.borderRadiusLg,
-        child: Ink(
-          padding: const EdgeInsets.all(AppDimensions.spacingMd),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppDimensions.borderRadiusLg,
-            border: Border.all(color: AppColors.border, width: 1.2),
+  Widget _buildDifficultyCardsRow(BuildContext context) {
+    return Row(
+      children: DifficultyTier.values.map((tier) {
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: _buildHomeTierCard(context, tier),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceWarm,
-                  borderRadius: AppDimensions.borderRadiusMd,
-                  border: Border.all(color: AppColors.border),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  tier.operatorsSummary,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primaryTeal,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildHomeTierCard(BuildContext context, DifficultyTier tier) {
+    final totalLevels = tier.totalLevels;
+    var completedCount = 0;
+    for (var id = 1; id <= totalLevels; id++) {
+      if (GameServices.progress.isLevelCompleted(tier.displayName, id)) {
+        completedCount++;
+      }
+    }
+    final progress = totalLevels > 0 ? (completedCount / totalLevels) : 0.0;
+    final primaryColor = DifficultyBadge.primaryColorFor(tier);
+
+    return InkWell(
+      key: Key('difficulty_card_${tier.name}'),
+      onTap: () {
+        Navigator.of(context)
+            .push(
+              MaterialPageRoute<void>(
+                builder: (context) => LevelSelectionScreen(difficulty: tier),
               ),
-              const SizedBox(width: AppDimensions.spacingMd),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          tier.displayName,
-                          style: AppTypography.titleMedium,
-                        ),
-                        const SizedBox(width: AppDimensions.spacingXs),
-                        Flexible(
-                          child: Text(
-                            '(Unlocked: $highestUnlocked / ${tier.totalLevels})',
-                            style: AppTypography.caption,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      tier.description,
-                      style: AppTypography.bodyMedium.copyWith(fontSize: 12),
-                    ),
-                  ],
-                ),
+            )
+            .then((_) => _refresh());
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: DifficultyBadge.borderColorFor(tier),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: primaryColor.withAlpha(12),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            DifficultyBadge(tier: tier, size: 38),
+            const SizedBox(height: 6),
+            Text(
+              tier.displayName,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '$totalLevels levels',
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
                 color: AppColors.textMuted,
-                size: 24,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 6),
+            AppProgressBar(
+              progress: progress,
+              fillColor: primaryColor,
+              height: 4,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$completedCount/$totalLevels',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: primaryColor,
+              ),
+            ),
+          ],
         ),
       ),
     );
