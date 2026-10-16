@@ -15,7 +15,7 @@ void main() {
     });
 
     test(
-      'Strictly 3 difficulty tiers exist (Easy: 200, Medium: 200, Hard: 100)',
+      'Strictly 3 difficulty tiers exist (Easy: 200, Medium: 225, Hard: 125)',
       () {
         expect(DifficultyTier.values.length, 3);
         expect(DifficultyTier.values.map((t) => t.name), [
@@ -24,12 +24,12 @@ void main() {
           'hard',
         ]);
         expect(DifficultyTier.easy.totalLevels, 200);
-        expect(DifficultyTier.medium.totalLevels, 200);
-        expect(DifficultyTier.hard.totalLevels, 100);
+        expect(DifficultyTier.medium.totalLevels, 225);
+        expect(DifficultyTier.hard.totalLevels, 125);
       },
     );
 
-    test('All 500 bundled playable level files exist on disk in assets/levels/<tier>/', () {
+    test('All 550 bundled playable level files exist on disk in assets/levels/<tier>/', () {
       final assetsDir = Directory('assets/levels');
       expect(assetsDir.existsSync(), isTrue);
 
@@ -49,7 +49,7 @@ void main() {
           totalFound++;
         }
       }
-      expect(totalFound, 500);
+      expect(totalFound, 550);
     });
 
     test('Every bundled level file parses correctly, has valid metadata and tray data', () async {
@@ -87,7 +87,7 @@ void main() {
       }
     });
 
-    test('Canonical puzzle representations are 100% unique across all 500 levels (0 duplicates)', () async {
+    test('Canonical puzzle representations are 100% unique across all 550 levels (0 duplicates)', () async {
       final seenCanonicalKeys = <String>{};
 
       for (final tier in DifficultyTier.values) {
@@ -108,7 +108,7 @@ void main() {
         }
       }
 
-      expect(seenCanonicalKeys.length, 500);
+      expect(seenCanonicalKeys.length, 550);
     });
 
     test('Sample set across all 3 tiers has strictly 1 unique solution according to PuzzleSolver', () async {
@@ -142,11 +142,11 @@ void main() {
 
         final missingMedium = await repository.loadDifficultyLevel(
           'Medium',
-          201,
+          226,
         );
         expect(missingMedium, isNull);
 
-        final missingHard = await repository.loadDifficultyLevel('Hard', 101);
+        final missingHard = await repository.loadDifficultyLevel('Hard', 126);
         expect(missingHard, isNull);
 
         // Legacy tiers completely rejected

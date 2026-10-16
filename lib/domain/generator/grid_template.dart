@@ -660,4 +660,507 @@ class GridTemplate {
       ),
     ],
   );
+
+  // ---------------------------------------------------------------------------
+  // Branching Layout Templates (Design C)
+  // ---------------------------------------------------------------------------
+
+  /// 3 strips: T-shape — 1 horizontal top, 2 vertical drops from endpoints.
+  static const GridTemplate branchT3 = GridTemplate(
+    name: 'branch_t_3',
+    rows: 6,
+    cols: 5,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(0, 0),
+        opPos: Pos(0, 1),
+        bPos: Pos(0, 2),
+        eqPos: Pos(0, 3),
+        cPos: Pos(0, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 0),
+        opPos: Pos(1, 0),
+        bPos: Pos(2, 0),
+        eqPos: Pos(3, 0),
+        cPos: Pos(4, 0),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'v2',
+        aPos: Pos(0, 4),
+        opPos: Pos(1, 4),
+        bPos: Pos(2, 4),
+        eqPos: Pos(3, 4),
+        cPos: Pos(4, 4),
+        isHorizontal: false,
+      ),
+    ],
+  );
+
+  /// 3 strips: L-shape — H top, V middle-drop, H bottom connecting to V.
+  static const GridTemplate branchL3 = GridTemplate(
+    name: 'branch_l_3',
+    rows: 6,
+    cols: 5,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(0, 0),
+        opPos: Pos(0, 1),
+        bPos: Pos(0, 2),
+        eqPos: Pos(0, 3),
+        cPos: Pos(0, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 2),
+        opPos: Pos(1, 2),
+        bPos: Pos(2, 2),
+        eqPos: Pos(3, 2),
+        cPos: Pos(4, 2),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'h2',
+        aPos: Pos(4, 0),
+        opPos: Pos(4, 1),
+        bPos: Pos(4, 2),
+        eqPos: Pos(4, 3),
+        cPos: Pos(4, 4),
+        isHorizontal: true,
+      ),
+    ],
+  );
+
+  /// 3 strips: Z-shape stagger — H top-left, V drop from middle, H mid offset right.
+  static const GridTemplate branchZ3 = GridTemplate(
+    name: 'branch_z_3',
+    rows: 6,
+    cols: 7,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(0, 0),
+        opPos: Pos(0, 1),
+        bPos: Pos(0, 2),
+        eqPos: Pos(0, 3),
+        cPos: Pos(0, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 2),
+        opPos: Pos(1, 2),
+        bPos: Pos(2, 2),
+        eqPos: Pos(3, 2),
+        cPos: Pos(4, 2),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'h2',
+        aPos: Pos(2, 2),
+        opPos: Pos(2, 3),
+        bPos: Pos(2, 4),
+        eqPos: Pos(2, 5),
+        cPos: Pos(2, 6),
+        isHorizontal: true,
+      ),
+    ],
+  );
+
+  /// 3 strips: Plus-shape — H center, V from left, V from middle.
+  static const GridTemplate branchPlus3 = GridTemplate(
+    name: 'branch_plus_3',
+    rows: 7,
+    cols: 5,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(2, 0),
+        opPos: Pos(2, 1),
+        bPos: Pos(2, 2),
+        eqPos: Pos(2, 3),
+        cPos: Pos(2, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 0),
+        opPos: Pos(1, 0),
+        bPos: Pos(2, 0),
+        eqPos: Pos(3, 0),
+        cPos: Pos(4, 0),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'v2',
+        aPos: Pos(2, 2),
+        opPos: Pos(3, 2),
+        bPos: Pos(4, 2),
+        eqPos: Pos(5, 2),
+        cPos: Pos(6, 2),
+        isHorizontal: false,
+      ),
+    ],
+  );
+
+  /// 3 strips: Hub — H top, V from right end drops, H bottom connects at V bottom.
+  static const GridTemplate branchHub3 = GridTemplate(
+    name: 'branch_hub_3',
+    rows: 5,
+    cols: 5,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(0, 0),
+        opPos: Pos(0, 1),
+        bPos: Pos(0, 2),
+        eqPos: Pos(0, 3),
+        cPos: Pos(0, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 4),
+        opPos: Pos(1, 4),
+        bPos: Pos(2, 4),
+        eqPos: Pos(3, 4),
+        cPos: Pos(4, 4),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'h2',
+        aPos: Pos(4, 0),
+        opPos: Pos(4, 1),
+        bPos: Pos(4, 2),
+        eqPos: Pos(4, 3),
+        cPos: Pos(4, 4),
+        isHorizontal: true,
+      ),
+    ],
+  );
+
+  /// 4 strips: Window — 2H top/bottom + 2V left/right forming a rectangle.
+  static const GridTemplate branchWindow4 = GridTemplate(
+    name: 'branch_window_4',
+    rows: 5,
+    cols: 5,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(0, 0),
+        opPos: Pos(0, 1),
+        bPos: Pos(0, 2),
+        eqPos: Pos(0, 3),
+        cPos: Pos(0, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'h2',
+        aPos: Pos(4, 0),
+        opPos: Pos(4, 1),
+        bPos: Pos(4, 2),
+        eqPos: Pos(4, 3),
+        cPos: Pos(4, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 0),
+        opPos: Pos(1, 0),
+        bPos: Pos(2, 0),
+        eqPos: Pos(3, 0),
+        cPos: Pos(4, 0),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'v2',
+        aPos: Pos(0, 4),
+        opPos: Pos(1, 4),
+        bPos: Pos(2, 4),
+        eqPos: Pos(3, 4),
+        cPos: Pos(4, 4),
+        isHorizontal: false,
+      ),
+    ],
+  );
+
+  /// 4 strips: T-spine — H top, V center drop, H mid offset right, H bottom.
+  static const GridTemplate branchTSpine4 = GridTemplate(
+    name: 'branch_t_spine_4',
+    rows: 5,
+    cols: 7,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(0, 0),
+        opPos: Pos(0, 1),
+        bPos: Pos(0, 2),
+        eqPos: Pos(0, 3),
+        cPos: Pos(0, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 2),
+        opPos: Pos(1, 2),
+        bPos: Pos(2, 2),
+        eqPos: Pos(3, 2),
+        cPos: Pos(4, 2),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'h2',
+        aPos: Pos(2, 2),
+        opPos: Pos(2, 3),
+        bPos: Pos(2, 4),
+        eqPos: Pos(2, 5),
+        cPos: Pos(2, 6),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'h3',
+        aPos: Pos(4, 0),
+        opPos: Pos(4, 1),
+        bPos: Pos(4, 2),
+        eqPos: Pos(4, 3),
+        cPos: Pos(4, 4),
+        isHorizontal: true,
+      ),
+    ],
+  );
+
+  /// 4 strips: Asymmetric stagger — H top, V left, H middle, V right.
+  static const GridTemplate branchStagger4 = GridTemplate(
+    name: 'branch_stagger_4',
+    rows: 5,
+    cols: 7,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(0, 0),
+        opPos: Pos(0, 1),
+        bPos: Pos(0, 2),
+        eqPos: Pos(0, 3),
+        cPos: Pos(0, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 0),
+        opPos: Pos(1, 0),
+        bPos: Pos(2, 0),
+        eqPos: Pos(3, 0),
+        cPos: Pos(4, 0),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'h2',
+        aPos: Pos(2, 0),
+        opPos: Pos(2, 1),
+        bPos: Pos(2, 2),
+        eqPos: Pos(2, 3),
+        cPos: Pos(2, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v2',
+        aPos: Pos(0, 4),
+        opPos: Pos(1, 4),
+        bPos: Pos(2, 4),
+        eqPos: Pos(3, 4),
+        cPos: Pos(4, 4),
+        isHorizontal: false,
+      ),
+    ],
+  );
+
+  /// 5 strips: Ladder — 3H rows connected by 2V columns.
+  static const GridTemplate branchLadder5 = GridTemplate(
+    name: 'branch_ladder_5',
+    rows: 5,
+    cols: 5,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(0, 0),
+        opPos: Pos(0, 1),
+        bPos: Pos(0, 2),
+        eqPos: Pos(0, 3),
+        cPos: Pos(0, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'h2',
+        aPos: Pos(2, 0),
+        opPos: Pos(2, 1),
+        bPos: Pos(2, 2),
+        eqPos: Pos(2, 3),
+        cPos: Pos(2, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'h3',
+        aPos: Pos(4, 0),
+        opPos: Pos(4, 1),
+        bPos: Pos(4, 2),
+        eqPos: Pos(4, 3),
+        cPos: Pos(4, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 0),
+        opPos: Pos(1, 0),
+        bPos: Pos(2, 0),
+        eqPos: Pos(3, 0),
+        cPos: Pos(4, 0),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'v2',
+        aPos: Pos(0, 4),
+        opPos: Pos(1, 4),
+        bPos: Pos(2, 4),
+        eqPos: Pos(3, 4),
+        cPos: Pos(4, 4),
+        isHorizontal: false,
+      ),
+    ],
+  );
+
+  /// 5 strips: Cross-fence — 2H spaced + 3V connecting columns.
+  static const GridTemplate branchCrossFence5 = GridTemplate(
+    name: 'branch_cross_fence_5',
+    rows: 5,
+    cols: 5,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(0, 0),
+        opPos: Pos(0, 1),
+        bPos: Pos(0, 2),
+        eqPos: Pos(0, 3),
+        cPos: Pos(0, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'h2',
+        aPos: Pos(4, 0),
+        opPos: Pos(4, 1),
+        bPos: Pos(4, 2),
+        eqPos: Pos(4, 3),
+        cPos: Pos(4, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 0),
+        opPos: Pos(1, 0),
+        bPos: Pos(2, 0),
+        eqPos: Pos(3, 0),
+        cPos: Pos(4, 0),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'v2',
+        aPos: Pos(0, 2),
+        opPos: Pos(1, 2),
+        bPos: Pos(2, 2),
+        eqPos: Pos(3, 2),
+        cPos: Pos(4, 2),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'v3',
+        aPos: Pos(0, 4),
+        opPos: Pos(1, 4),
+        bPos: Pos(2, 4),
+        eqPos: Pos(3, 4),
+        cPos: Pos(4, 4),
+        isHorizontal: false,
+      ),
+    ],
+  );
+
+  /// 5 strips: Zigzag cascade — H-V-H cascading down with 2V drops.
+  static const GridTemplate branchZigzag5 = GridTemplate(
+    name: 'branch_zigzag_5',
+    rows: 5,
+    cols: 9,
+    strips: [
+      TemplateStrip(
+        id: 'h1',
+        aPos: Pos(0, 0),
+        opPos: Pos(0, 1),
+        bPos: Pos(0, 2),
+        eqPos: Pos(0, 3),
+        cPos: Pos(0, 4),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v1',
+        aPos: Pos(0, 4),
+        opPos: Pos(1, 4),
+        bPos: Pos(2, 4),
+        eqPos: Pos(3, 4),
+        cPos: Pos(4, 4),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'h2',
+        aPos: Pos(2, 4),
+        opPos: Pos(2, 5),
+        bPos: Pos(2, 6),
+        eqPos: Pos(2, 7),
+        cPos: Pos(2, 8),
+        isHorizontal: true,
+      ),
+      TemplateStrip(
+        id: 'v2',
+        aPos: Pos(0, 2),
+        opPos: Pos(1, 2),
+        bPos: Pos(2, 2),
+        eqPos: Pos(3, 2),
+        cPos: Pos(4, 2),
+        isHorizontal: false,
+      ),
+      TemplateStrip(
+        id: 'h3',
+        aPos: Pos(4, 0),
+        opPos: Pos(4, 1),
+        bPos: Pos(4, 2),
+        eqPos: Pos(4, 3),
+        cPos: Pos(4, 4),
+        isHorizontal: true,
+      ),
+    ],
+  );
+
+  /// All branching templates suitable for Medium puzzles (3+ strips).
+  static const List<GridTemplate> branchingMediumTemplates = [
+    branchT3,
+    branchL3,
+    branchZ3,
+    branchPlus3,
+    branchHub3,
+    branchWindow4,
+    branchTSpine4,
+    branchStagger4,
+  ];
+
+  /// All branching templates suitable for Hard puzzles (4+ strips).
+  static const List<GridTemplate> branchingHardTemplates = [
+    branchWindow4,
+    branchTSpine4,
+    branchStagger4,
+    branchLadder5,
+    branchCrossFence5,
+    branchZigzag5,
+  ];
 }

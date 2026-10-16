@@ -7,19 +7,26 @@ import 'package:number_quest/domain/domain.dart';
 
 void main() async {
   print('================================================================');
-  print('Number Quest — SumBuddy 500 Puzzle Integration & Verification Pipeline');
+  print(
+    'Number Quest — SumBuddy 500 Puzzle Integration & Verification Pipeline',
+  );
   print('================================================================');
 
   final sourceBaseDir = Directory('assets/levels/SumBuddy_500_Puzzles');
   if (!sourceBaseDir.existsSync()) {
-    print('FATAL ERROR: Source directory "${sourceBaseDir.path}" does not exist.');
+    print(
+      'FATAL ERROR: Source directory "${sourceBaseDir.path}" does not exist.',
+    );
     exit(1);
   }
 
   final targetDirs = {
-    DifficultyTier.easy: Directory('assets/levels/easy')..createSync(recursive: true),
-    DifficultyTier.medium: Directory('assets/levels/medium')..createSync(recursive: true),
-    DifficultyTier.hard: Directory('assets/levels/hard')..createSync(recursive: true),
+    DifficultyTier.easy: Directory('assets/levels/easy')
+      ..createSync(recursive: true),
+    DifficultyTier.medium: Directory('assets/levels/medium')
+      ..createSync(recursive: true),
+    DifficultyTier.hard: Directory('assets/levels/hard')
+      ..createSync(recursive: true),
   };
 
   final tierSourceOffsets = {
@@ -43,7 +50,9 @@ void main() async {
     final targetTierDir = targetDirs[tier]!;
 
     print('\n----------------------------------------------------------------');
-    print('Processing Tier: ${tier.displayName} (Target: $targetCount levels, Source Offset: $offset)');
+    print(
+      'Processing Tier: ${tier.displayName} (Target: $targetCount levels, Source Offset: $offset)',
+    );
     print('----------------------------------------------------------------');
 
     if (!sourceTierDir.existsSync()) {
@@ -56,7 +65,11 @@ void main() async {
     var zeroSolutionCount = 0;
     var parseErrorCount = 0;
 
-    for (var tierRelativeId = 1; tierRelativeId <= targetCount; tierRelativeId++) {
+    for (
+      var tierRelativeId = 1;
+      tierRelativeId <= targetCount;
+      tierRelativeId++
+    ) {
       totalProcessed++;
       final globalId = tierRelativeId + offset;
       final sourcePadded = globalId.toString().padLeft(3, '0');
@@ -104,8 +117,12 @@ void main() async {
           print('  [INVALID PUZZLE] 0 solutions for ${sourceFile.path}');
         } else {
           multiSolutionCount++;
-          invalidPuzzles.add('${sourceFile.path} (Ambiguous: $solutions solutions)');
-          print('  [INVALID PUZZLE] Multiple solutions ($solutions) for ${sourceFile.path}');
+          invalidPuzzles.add(
+            '${sourceFile.path} (Ambiguous: $solutions solutions)',
+          );
+          print(
+            '  [INVALID PUZZLE] Multiple solutions ($solutions) for ${sourceFile.path}',
+          );
         }
         continue; // Skip invalid puzzle
       }
@@ -114,10 +131,13 @@ void main() async {
       final canonicalKey = sourceLevel.canonicalKey;
       if (seenCanonicalKeys.containsKey(canonicalKey)) {
         final prev = seenCanonicalKeys[canonicalKey]!;
-        invalidPuzzles.add('${sourceFile.path} (Duplicate canonical key of $prev)');
+        invalidPuzzles.add(
+          '${sourceFile.path} (Duplicate canonical key of $prev)',
+        );
         print('  [DUPLICATE PUZZLE] Duplicate of $prev at ${sourceFile.path}');
       } else {
-        seenCanonicalKeys[canonicalKey] = '${tier.name}/level_$targetPadded.json (Source #$globalId)';
+        seenCanonicalKeys[canonicalKey] =
+            '${tier.name}/level_$targetPadded.json (Source #$globalId)';
       }
 
       // Adapt to App Schema & Conventions:
@@ -127,7 +147,9 @@ void main() async {
       if (tier == DifficultyTier.easy && tierRelativeId == 1) {
         final existingL1 = File('assets/levels/valid_unique_level.json');
         if (existingL1.existsSync()) {
-          final workingL1Json = json.decode(existingL1.readAsStringSync()) as Map<String, dynamic>;
+          final workingL1Json = json.decode(
+            existingL1.readAsStringSync(),
+          ) as Map<String, dynamic>;
           adaptedLevel = LevelParser.fromJson(workingL1Json);
         } else {
           adaptedLevel = sourceLevel.copyWith(
@@ -144,7 +166,8 @@ void main() async {
 
       // Serialize adapted level using LevelParser.toJson()
       final adaptedJsonMap = LevelParser.toJson(adaptedLevel);
-      final adaptedJsonStr = const JsonEncoder.withIndent('  ').convert(adaptedJsonMap);
+      final adaptedJsonStr = const JsonEncoder.withIndent('  ')
+          .convert(adaptedJsonMap);
       targetFile.writeAsStringSync(adaptedJsonStr);
       totalIntegrated++;
     }
@@ -157,7 +180,9 @@ void main() async {
       'multiSolutions': multiSolutionCount,
     };
 
-    print('Tier ${tier.displayName} finished: $uniquelySolvableCount / $targetCount uniquely solvable.');
+    print(
+      'Tier ${tier.displayName} finished: $uniquelySolvableCount / $targetCount uniquely solvable.',
+    );
   }
 
   print('\n================================================================');
@@ -185,11 +210,15 @@ void main() async {
 
   print('\nTier by Tier Breakdown:');
   tierReport.forEach((tier, stats) {
-    print('  • ${tier.displayName.padRight(7)} : ${stats['uniquelySolvable']} / ${stats['expected']} unique solutions '
-        '(${stats['parseErrors']} parse errors, ${stats['zeroSolutions']} impossible, ${stats['multiSolutions']} ambiguous)');
+    print(
+      '  • ${tier.displayName.padRight(7)} : ${stats['uniquelySolvable']} / ${stats['expected']} unique solutions '
+      '(${stats['parseErrors']} parse errors, ${stats['zeroSolutions']} impossible, ${stats['multiSolutions']} ambiguous)',
+    );
   });
 
-  print('\nAll files adapted and written to assets/levels/<tier>/level_XXX.json successfully.');
+  print(
+    '\nAll files adapted and written to assets/levels/<tier>/level_XXX.json successfully.',
+  );
 }
 
 extension LevelCopyWith on Level {

@@ -11,16 +11,16 @@ enum DifficultyTier {
     displayName: 'Medium',
     operatorsSummary: '+, -, ×, ÷',
     description: 'Connected equation networks with gaps & shared cells',
-    stripsRange: '5–7 strips',
-    totalLevels: 200,
+    stripsRange: '3–7 strips',
+    totalLevels: 225,
   ),
   hard(
     displayName: 'Hard',
     operatorsSummary: '+, -, ×, ÷',
     description:
         'Complex interconnected crossword layouts with multi-step deduction',
-    stripsRange: '6–8 strips',
-    totalLevels: 100,
+    stripsRange: '4–8 strips',
+    totalLevels: 125,
   );
 
   const DifficultyTier({

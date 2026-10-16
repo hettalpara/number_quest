@@ -80,10 +80,7 @@ class BrandHeader extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
-        child: Image.asset(
-          'assets/icon/app_icon.png',
-          fit: BoxFit.contain,
-        ),
+        child: Image.asset('assets/icon/app_icon.png', fit: BoxFit.contain),
       ),
     );
   }
