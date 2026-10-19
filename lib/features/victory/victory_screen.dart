@@ -4,8 +4,6 @@ import '../../core/theme/theme.dart';
 import '../../core/widgets/landscape_backdrop.dart';
 import '../../data/persistence/progress_repository.dart';
 import '../../domain/models/difficulty_tier.dart';
-import '../puzzle/puzzle_screen.dart';
-
 /// Victory screen displayed upon authentic puzzle completion with celebratory visual design.
 class VictoryScreen extends StatelessWidget {
   final DifficultyTier difficulty;
@@ -18,19 +16,6 @@ class VictoryScreen extends StatelessWidget {
     required this.levelNumber,
     this.rewardResult,
   });
-
-  void _showNotice(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 2),
-        backgroundColor: AppColors.textPrimary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -173,11 +158,11 @@ class VictoryScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 32),
 
-                      // Next Level Button (Primary Teal Pill)
+                      // Primary Home Button (Current design requirement: Home button only)
                       SizedBox(
                         height: 54,
                         child: ElevatedButton(
-                          key: const Key('victory_next_button'),
+                          key: const Key('victory_home_button'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primaryTeal,
                             foregroundColor: Colors.white,
@@ -187,110 +172,19 @@ class VictoryScreen extends StatelessWidget {
                             ),
                           ),
                           onPressed: () {
-                            final nextLevelNum = levelNumber + 1;
-                            if (nextLevelNum > difficulty.totalLevels) {
-                              _showNotice(
-                                context,
-                                'You completed all levels in this category!',
-                              );
-                              return;
-                            }
-
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute<void>(
-                                builder: (context) => PuzzleScreen(
-                                  difficulty: difficulty,
-                                  levelNumber: nextLevelNum,
-                                ),
-                              ),
-                            );
-                          },
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'Next Level',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              Icon(Icons.arrow_forward_rounded, size: 20),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Replay Button (White pill / subtle button)
-                      SizedBox(
-                        height: 50,
-                        child: OutlinedButton(
-                          key: const Key('victory_replay_button'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.white.withAlpha(60),
-                              width: 1.5,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(25),
-                            ),
-                          ),
-                          onPressed: () {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute<void>(
-                                builder: (context) => PuzzleScreen(
-                                  difficulty: difficulty,
-                                  levelNumber: levelNumber,
-                                ),
-                              ),
-                            );
-                          },
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.replay_rounded, size: 18),
-                              SizedBox(width: 8),
-                              Text(
-                                'Replay',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-
-                      // Home Button
-                      SizedBox(
-                        height: 48,
-                        child: TextButton(
-                          key: const Key('victory_home_button'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.white.withAlpha(180),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                          ),
-                          onPressed: () {
                             Navigator.of(context)
                                 .popUntil((route) => route.isFirst);
                           },
                           child: const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.home_rounded, size: 20),
-                              SizedBox(width: 6),
+                              Icon(Icons.home_rounded, size: 22),
+                              SizedBox(width: 8),
                               Text(
                                 'Home',
                                 style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
