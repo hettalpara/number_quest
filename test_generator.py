@@ -245,10 +245,10 @@ class TestSumBuddyGenerator(unittest.TestCase):
         self.assertEqual(med_puzzles[0].difficulty.lower(), "medium")
         self.assertEqual(hard_puzzles[0].difficulty.lower(), "hard")
 
-        # Strip count progression: Easy (2) < Medium (3) <= Hard (4+)
-        self.assertEqual(len(easy_puzzles[0].strips), 2)
-        self.assertEqual(len(med_puzzles[0].strips), 3)
-        self.assertGreaterEqual(len(hard_puzzles[0].strips), 4)
+        # Strip count progression: Easy (2–4) <= Medium (4–6) <= Hard (6+)
+        self.assertIn(len(easy_puzzles[0].strips), [2, 3, 4])
+        self.assertIn(len(med_puzzles[0].strips), [4, 5, 6])
+        self.assertGreaterEqual(len(hard_puzzles[0].strips), 6)
 
     # 13. JSON serialization and deserialization
     def test_13_json_serialization_roundtrip(self):

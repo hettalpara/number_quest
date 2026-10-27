@@ -4,24 +4,72 @@ import '../../core/theme/theme.dart';
 import '../../core/widgets/landscape_backdrop.dart';
 import '../../data/persistence/progress_repository.dart';
 import '../../domain/models/difficulty_tier.dart';
+import '../puzzle/puzzle_screen.dart';
+
 /// Victory screen displayed upon authentic puzzle completion with celebratory visual design.
-class VictoryScreen extends StatelessWidget {
+/// Victory screen displayed upon authentic puzzle completion with celebratory visual design.
+class VictoryScreen extends StatefulWidget {
   final DifficultyTier difficulty;
   final int levelNumber;
   final RewardResult? rewardResult;
+  final bool? hasNextLevel;
+  final VoidCallback? onNextLevel;
 
   const VictoryScreen({
     super.key,
     required this.difficulty,
     required this.levelNumber,
     this.rewardResult,
+    this.hasNextLevel,
+    this.onNextLevel,
   });
 
   @override
+  State<VictoryScreen> createState() => _VictoryScreenState();
+}
+
+class _VictoryScreenState extends State<VictoryScreen> {
+  bool _isNavigating = false;
+
+  bool get _hasNextLevel =>
+      widget.hasNextLevel ??
+      (widget.levelNumber < widget.difficulty.totalLevels);
+
+  void _handleNextLevel() {
+    if (_isNavigating) return;
+    setState(() => _isNavigating = true);
+
+    if (widget.onNextLevel != null) {
+      widget.onNextLevel!();
+      return;
+    }
+
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop('next_level');
+    } else {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => PuzzleScreen(
+            difficulty: widget.difficulty,
+            levelNumber: widget.levelNumber + 1,
+          ),
+        ),
+      );
+    }
+  }
+
+  void _handleHome() {
+    if (_isNavigating) return;
+    setState(() => _isNavigating = true);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final coins = rewardResult?.coinsEarned ?? 0;
-    final isFirst = rewardResult?.isFirstCompletion ?? false;
-    final stars = rewardResult?.starsEarned ?? 3;
+    final coins = widget.rewardResult?.coinsEarned ?? 0;
+    final isFirst = widget.rewardResult?.isFirstCompletion ?? false;
+    final stars = widget.rewardResult?.starsEarned ?? 3;
+    final hasNext = _hasNextLevel;
 
     return Scaffold(
       backgroundColor: AppColors.victoryDarkBg,
@@ -68,7 +116,9 @@ class VictoryScreen extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            isFirst ? 'LEVEL CLEARED' : 'LEVEL REPLAYED',
+                            !hasNext
+                                ? 'TIER COMPLETED'
+                                : (isFirst ? 'LEVEL CLEARED' : 'LEVEL REPLAYED'),
                             style: const TextStyle(
                               color: AppColors.softMint,
                               fontSize: 12,
@@ -85,9 +135,11 @@ class VictoryScreen extends StatelessWidget {
                       const SizedBox(height: 20),
 
                       // Title
-                      const Text(
-                        'Level Completed!',
-                        style: TextStyle(
+                      Text(
+                        !hasNext
+                            ? 'All ${widget.difficulty.displayName} Levels Cleared!'
+                            : 'Level Completed!',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
@@ -97,7 +149,9 @@ class VictoryScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '${difficulty.displayName} • Level $levelNumber',
+                        !hasNext
+                            ? 'Congratulations! You have conquered every ${widget.difficulty.displayName} crossword puzzle.'
+                            : '${widget.difficulty.displayName} • Level ${widget.levelNumber}',
                         style: TextStyle(
                           color: Colors.white.withAlpha(190),
                           fontSize: 15,
@@ -158,39 +212,103 @@ class VictoryScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 32),
 
-                      // Primary Home Button (Current design requirement: Home button only)
-                      SizedBox(
-                        height: 54,
-                        child: ElevatedButton(
-                          key: const Key('victory_home_button'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryTeal,
-                            foregroundColor: Colors.white,
-                            elevation: 4,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(28),
+                      if (hasNext) ...[
+                        // Primary Next Level Button (Main highlighted action)
+                        SizedBox(
+                          height: 54,
+                          child: ElevatedButton(
+                            key: const Key('victory_next_level_button'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryTeal,
+                              foregroundColor: Colors.white,
+                              elevation: 4,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                            ),
+                            onPressed: _isNavigating ? null : _handleNextLevel,
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Next Level',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                SizedBox(width: 8),
+                                Icon(Icons.arrow_forward_rounded, size: 22),
+                              ],
                             ),
                           ),
-                          onPressed: () {
-                            Navigator.of(context)
-                                .popUntil((route) => route.isFirst);
-                          },
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.home_rounded, size: 22),
-                              SizedBox(width: 8),
-                              Text(
-                                'Home',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Secondary Home Option
+                        SizedBox(
+                          height: 50,
+                          child: OutlinedButton(
+                            key: const Key('victory_home_button'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: BorderSide(
+                                color: Colors.white.withAlpha(80),
+                                width: 1.5,
                               ),
-                            ],
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                            ),
+                            onPressed: _isNavigating ? null : _handleHome,
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.home_rounded, size: 20),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Home',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
+                      ] else ...[
+                        // Final Level Completed: Home is primary button
+                        SizedBox(
+                          height: 54,
+                          child: ElevatedButton(
+                            key: const Key('victory_home_button'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryTeal,
+                              foregroundColor: Colors.white,
+                              elevation: 4,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                            ),
+                            onPressed: _isNavigating ? null : _handleHome,
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.home_rounded, size: 22),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Home',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

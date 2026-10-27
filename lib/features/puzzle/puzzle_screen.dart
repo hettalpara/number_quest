@@ -25,10 +25,28 @@ class PuzzleScreen extends StatefulWidget {
   State<PuzzleScreen> createState() => _PuzzleScreenState();
 }
 
+/// Data payload carried during drag-and-drop operations.
+@immutable
+class DraggedTileData {
+  final TrayTile tile;
+  final Pos? sourcePos; // null if from tray; non-null if dragging an existing placed tile from the board
+
+  const DraggedTileData({
+    required this.tile,
+    this.sourcePos,
+  });
+
+  bool get isFromBoard => sourcePos != null;
+  bool get isFromTray => sourcePos == null;
+}
+
 class _PuzzleScreenState extends State<PuzzleScreen> {
   PuzzleController? _controller;
   bool _isLoading = true;
   bool _hasNavigatedToVictory = false;
+  DraggedTileData? _draggedTile;
+  Pos? _hoveredCellPos;
+  bool _isHoveringTray = false;
 
   @override
   void initState() {
@@ -110,23 +128,39 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         stars: controller.state.starsEarned,
       );
 
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      final hasNext = widget.customLevel != null
+          ? false
+          : (widget.levelNumber < widget.difficulty.totalLevels);
+
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
-        Navigator.of(context)
-            .push(
-              MaterialPageRoute<void>(
-                builder: (context) => VictoryScreen(
+        final result = await Navigator.of(context).push<dynamic>(
+          MaterialPageRoute<dynamic>(
+            builder: (context) => VictoryScreen(
+              difficulty: widget.difficulty,
+              levelNumber: widget.levelNumber,
+              rewardResult: reward,
+              hasNextLevel: hasNext,
+            ),
+          ),
+        );
+
+        if (!mounted) return;
+        _hasNavigatedToVictory = false;
+
+        if (result == 'next_level') {
+          final nextLevel = widget.levelNumber + 1;
+          if (nextLevel <= widget.difficulty.totalLevels) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (context) => PuzzleScreen(
                   difficulty: widget.difficulty,
-                  levelNumber: widget.levelNumber,
-                  rewardResult: reward,
+                  levelNumber: nextLevel,
                 ),
               ),
-            )
-            .then((_) {
-              if (mounted) {
-                _hasNavigatedToVictory = false;
-              }
-            });
+            );
+          }
+        }
       });
     }
   }
@@ -375,40 +409,197 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     }
   }
 
-  Widget _buildNumberCell(PuzzleState state, Pos pos, Cell cell) {
-    if (!cell.isBlank) {
-      // Fixed Number Cell (Warm cream, rounded tile with soft border)
-      return Container(
-        key: Key('cell_${pos.r}_${pos.c}'),
-        width: AppDimensions.defaultCellSize,
-        height: AppDimensions.defaultCellSize,
-        decoration: BoxDecoration(
-          color: AppColors.tileFixed,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFEADFC9), width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(8),
-              blurRadius: 2,
-              offset: const Offset(0, 2),
+  Widget _buildDragFeedback(int value) {
+    return Material(
+      color: Colors.transparent,
+      child: Transform.scale(
+        scale: 1.15,
+        child: Container(
+          width: AppDimensions.defaultCellSize,
+          height: AppDimensions.defaultCellSize,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.primaryTeal, width: 2.5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(50),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: AppColors.primaryTeal.withAlpha(40),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            '$value',
+            style: AppTypography.tileNumber.copyWith(
+              color: AppColors.primaryTeal,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
             ),
-          ],
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          '${cell.value}',
-          style: AppTypography.tileNumber.copyWith(
-            fontWeight: FontWeight.w800,
-            fontSize: 20,
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildNumberCell(PuzzleState state, Pos pos, Cell cell) {
+    if (!cell.isBlank) {
+      // Fixed Number Cell: rejects drop targets and displays clue
+      return DragTarget<DraggedTileData>(
+        key: Key('cell_${pos.r}_${pos.c}'),
+        onWillAcceptWithDetails: (_) => false,
+        builder: (context, candidateData, rejectedData) {
+          return Semantics(
+            label: 'Fixed clue ${cell.value} at row ${pos.r + 1}, column ${pos.c + 1}',
+            child: Container(
+              width: AppDimensions.defaultCellSize,
+              height: AppDimensions.defaultCellSize,
+              decoration: BoxDecoration(
+                color: AppColors.tileFixed,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFEADFC9), width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(8),
+                    blurRadius: 2,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '${cell.value}',
+                style: AppTypography.tileNumber.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 20,
+                ),
+              ),
+            ),
+          );
+        },
       );
     }
 
-    // Blank Cell
+    // Blank Cell Logic
     final isSelected = state.selectedPos == pos;
     final isFilled = cell.placed != null;
 
+    if (!isFilled) {
+      // Empty Blank Cell: Valid drop target
+      final isDraggedSource = _draggedTile?.sourcePos == pos;
+      final isDragActive = _draggedTile != null;
+      final isHovered = _hoveredCellPos == pos;
+
+      Color borderColor;
+      double borderWidth;
+      Color fillColor;
+
+      if (isHovered) {
+        borderColor = AppColors.accentGold;
+        borderWidth = 3.0;
+        fillColor = AppColors.tileSelected;
+      } else if (isDragActive && !isDraggedSource) {
+        // Highlight valid empty puzzle cells when dragging begins
+        borderColor = AppColors.accentGold.withAlpha(200);
+        borderWidth = 2.0;
+        fillColor = AppColors.tileBlankMint;
+      } else if (isSelected) {
+        borderColor = AppColors.accentGold;
+        borderWidth = 2.5;
+        fillColor = AppColors.tileSelected;
+      } else {
+        borderColor = const Color(0xFFBCE3DC);
+        borderWidth = 1.5;
+        fillColor = AppColors.tileBlankMint;
+      }
+
+      return DragTarget<DraggedTileData>(
+        key: Key('cell_${pos.r}_${pos.c}'),
+        onWillAcceptWithDetails: (details) {
+          return details.data.sourcePos != pos;
+        },
+        onAcceptWithDetails: (details) {
+          setState(() {
+            _hoveredCellPos = null;
+            _draggedTile = null;
+          });
+          if (details.data.isFromTray) {
+            _controller?.placeTileAt(details.data.tile, pos);
+          } else if (details.data.sourcePos != null) {
+            _controller?.movePlacedTile(details.data.sourcePos!, pos);
+          }
+        },
+        onMove: (details) {
+          if (_hoveredCellPos != pos) {
+            setState(() => _hoveredCellPos = pos);
+          }
+        },
+        onLeave: (data) {
+          if (_hoveredCellPos == pos) {
+            setState(() => _hoveredCellPos = null);
+          }
+        },
+        builder: (context, candidateData, rejectedData) {
+          return Semantics(
+            label: 'Empty puzzle cell at row ${pos.r + 1}, column ${pos.c + 1}',
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => _controller?.selectCell(pos),
+                borderRadius: BorderRadius.circular(12),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: AppDimensions.defaultCellSize,
+                  height: AppDimensions.defaultCellSize,
+                  decoration: BoxDecoration(
+                    color: fillColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: borderColor, width: borderWidth),
+                    boxShadow: [
+                      if (isHovered || isSelected)
+                        BoxShadow(
+                          color: AppColors.accentGold.withAlpha(isHovered ? 120 : 60),
+                          blurRadius: isHovered ? 10 : 8,
+                          offset: const Offset(0, 2),
+                        )
+                      else if (isDragActive && !isDraggedSource)
+                        BoxShadow(
+                          color: AppColors.accentGold.withAlpha(45),
+                          blurRadius: 6,
+                          offset: const Offset(0, 1),
+                        )
+                      else
+                        BoxShadow(
+                          color: Colors.black.withAlpha(6),
+                          blurRadius: 2,
+                          offset: const Offset(0, 1),
+                        ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '?',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: isHovered ? AppColors.accentGold : AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+    // Filled Blank Cell: Cannot be overwritten, but can be dragged to another cell or tray
     final intersectingStrips = state.level.strips
         .where((s) => s.cells.contains(pos))
         .toList();
@@ -437,20 +628,23 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       borderColor = AppColors.wrongRed;
       borderWidth = 2.0;
       fillColor = const Color(0xFFFFEBEE);
-    } else if (isFilled) {
+    } else {
       borderColor = AppColors.primaryTeal;
       borderWidth = 2.0;
       fillColor = AppColors.softMint;
-    } else {
-      borderColor = const Color(0xFFBCE3DC);
-      borderWidth = 1.5;
-      fillColor = AppColors.tileBlankMint;
     }
 
-    return Material(
+    final placedTileInstance = state.tileAt(pos) ??
+        TrayTile(
+          id: 'placed_${pos.r}_${pos.c}',
+          value: cell.placed!,
+          isPlaced: true,
+        );
+    final dragData = DraggedTileData(tile: placedTileInstance, sourcePos: pos);
+
+    final cellWidget = Material(
       color: Colors.transparent,
       child: InkWell(
-        key: Key('cell_${pos.r}_${pos.c}'),
         onTap: () => _controller?.selectCell(pos),
         borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(
@@ -477,18 +671,72 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             ],
           ),
           alignment: Alignment.center,
-          child: Text(
-            isFilled ? '${cell.placed}' : '?',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: isFilled
-                  ? (anyWrong ? AppColors.wrongRed : AppColors.primaryTeal)
-                  : AppColors.textMuted,
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey('placed_${pos.r}_${pos.c}_${cell.placed}'),
+            tween: Tween(begin: 0.82, end: 1.0),
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutBack,
+            builder: (context, scale, child) {
+              return Transform.scale(
+                scale: scale,
+                child: child,
+              );
+            },
+            child: Text(
+              '${cell.placed}',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: anyWrong ? AppColors.wrongRed : AppColors.primaryTeal,
+              ),
             ),
           ),
         ),
       ),
+    );
+
+    // Occupied cell rejects dropping another tile (preventing overwrites),
+    // and supports dragging to move to another blank cell or return to tray.
+    return DragTarget<DraggedTileData>(
+      key: Key('cell_${pos.r}_${pos.c}'),
+      onWillAcceptWithDetails: (_) => false,
+      builder: (context, candidateData, rejectedData) {
+        return Semantics(
+          label: 'Cell row ${pos.r + 1} column ${pos.c + 1}, contains ${cell.placed}. Hold to drag or tap to return',
+          child: LongPressDraggable<DraggedTileData>(
+            data: dragData,
+            delay: const Duration(milliseconds: 150),
+            hapticFeedbackOnStart: true,
+            onDragStarted: () => setState(() => _draggedTile = dragData),
+            onDragEnd: (_) => setState(() {
+              _draggedTile = null;
+              _hoveredCellPos = null;
+              _isHoveringTray = false;
+            }),
+            onDraggableCanceled: (_, _) => setState(() {
+              _draggedTile = null;
+              _hoveredCellPos = null;
+              _isHoveringTray = false;
+            }),
+            feedback: _buildDragFeedback(cell.placed!),
+            childWhenDragging: Opacity(
+              opacity: 0.35,
+              child: Container(
+                width: AppDimensions.defaultCellSize,
+                height: AppDimensions.defaultCellSize,
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border, width: 1.5),
+                ),
+                alignment: Alignment.center,
+                child: const Text('?', style: TextStyle(color: AppColors.textMuted)),
+              ),
+            ),
+            child: cellWidget,
+          ),
+        );
+      },
     );
   }
 
@@ -505,96 +753,153 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       borderColor = AppColors.wrongRed.withAlpha(140);
     }
 
-    return Container(
+    return DragTarget<DraggedTileData>(
       key: Key('cell_${pos.r}_${pos.c}'),
-      width: AppDimensions.defaultCellSize,
-      height: AppDimensions.defaultCellSize,
-      decoration: BoxDecoration(
-        color: AppColors.tileOperator,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor, width: 1.2),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        symbol,
-        style: AppTypography.tileOperator.copyWith(
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
-        ),
-      ),
+      onWillAcceptWithDetails: (_) => false,
+      builder: (context, candidateData, rejectedData) {
+        return Semantics(
+          label: 'Operator $symbol at row ${pos.r + 1}, column ${pos.c + 1}',
+          child: Container(
+            width: AppDimensions.defaultCellSize,
+            height: AppDimensions.defaultCellSize,
+            decoration: BoxDecoration(
+              color: AppColors.tileOperator,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: borderColor, width: 1.2),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              symbol,
+              style: AppTypography.tileOperator.copyWith(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
   Widget _buildNumberTray(PuzzleState state) {
-    return Container(
-      margin: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.spacingMd,
-        vertical: 4,
-      ),
-      padding: const EdgeInsets.all(AppDimensions.spacingSm),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(6),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+    final isHoveredTray = _isHoveringTray && _draggedTile?.isFromBoard == true;
+
+    return DragTarget<DraggedTileData>(
+      key: const Key('number_tray'),
+      onWillAcceptWithDetails: (details) => details.data.isFromBoard,
+      onAcceptWithDetails: (details) {
+        if (details.data.sourcePos != null) {
+          _controller?.returnTileAt(details.data.sourcePos!);
+        }
+        setState(() {
+          _draggedTile = null;
+          _hoveredCellPos = null;
+          _isHoveringTray = false;
+        });
+      },
+      onMove: (_) {
+        if (!_isHoveringTray) setState(() => _isHoveringTray = true);
+      },
+      onLeave: (_) {
+        if (_isHoveringTray) setState(() => _isHoveringTray = false);
+      },
+      builder: (context, candidateData, rejectedData) {
+        String trayStatusText;
+        if (_draggedTile != null) {
+          if (_draggedTile!.isFromBoard) {
+            trayStatusText = isHoveredTray
+                ? 'Drop to return to tray!'
+                : 'Drop on tray to return';
+          } else {
+            trayStatusText = 'Drop on any highlighted cell';
+          }
+        } else if (state.selectedPos != null) {
+          trayStatusText = 'Tap tile or drag to place';
+        } else {
+          trayStatusText = 'Drag tile or tap blank cell first';
+        }
+
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          margin: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.spacingMd,
+            vertical: 4,
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Number Tray',
-                style: AppTypography.caption.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
+          padding: const EdgeInsets.all(AppDimensions.spacingSm),
+          decoration: BoxDecoration(
+            color: isHoveredTray ? AppColors.softMint : AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isHoveredTray ? AppColors.primaryTeal : AppColors.border,
+              width: isHoveredTray ? 2.0 : 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: isHoveredTray
+                    ? AppColors.primaryTeal.withAlpha(30)
+                    : Colors.black.withAlpha(6),
+                blurRadius: isHoveredTray ? 12 : 8,
+                offset: const Offset(0, 2),
               ),
-              Text(
-                state.selectedPos != null
-                    ? 'Tap tile to place'
-                    : 'Select a blank cell first',
-                style: AppTypography.caption.copyWith(
-                  color: state.selectedPos != null
-                      ? AppColors.primaryTeal
-                      : AppColors.textMuted,
-                  fontWeight: state.selectedPos != null
-                      ? FontWeight.w700
-                      : FontWeight.normal,
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Number Tray',
+                    style: AppTypography.caption.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      trayStatusText,
+                      textAlign: TextAlign.end,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption.copyWith(
+                        color: (_draggedTile != null || state.selectedPos != null)
+                            ? AppColors.primaryTeal
+                            : AppColors.textMuted,
+                        fontWeight: (_draggedTile != null || state.selectedPos != null)
+                            ? FontWeight.w700
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: state.trayTiles.map((tile) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: _buildTrayTile(tile, state.selectedPos != null),
+                    );
+                  }).toList(),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: state.trayTiles.map((tile) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _buildTrayTile(tile, state.selectedPos != null),
-                );
-              }).toList(),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   Widget _buildTrayTile(TrayTile tile, bool hasSelection) {
     final isAvailable = !tile.isPlaced;
+    final dragData = DraggedTileData(tile: tile);
 
-    return Material(
+    final tileBox = Material(
       color: Colors.transparent,
       child: InkWell(
         key: Key('tray_tile_${tile.id}'),
@@ -603,7 +908,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                 if (hasSelection) {
                   _controller?.placeTile(tile);
                 } else {
-                  _showNotice('Please tap a blank cell on the board first.');
+                  _showNotice(
+                    'Please tap a blank cell on the board first, or drag this tile directly onto the cell.',
+                  );
                 }
               }
             : null,
@@ -645,6 +952,56 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             ),
           ),
         ),
+      ),
+    );
+
+    if (!isAvailable) {
+      return Semantics(
+        label: 'Number tile ${tile.value}, placed',
+        child: tileBox,
+      );
+    }
+
+    return Semantics(
+      label: 'Number tile ${tile.value}, available. Hold to drag or tap to place',
+      child: LongPressDraggable<DraggedTileData>(
+        data: dragData,
+        delay: const Duration(milliseconds: 150),
+        hapticFeedbackOnStart: true,
+        onDragStarted: () => setState(() => _draggedTile = dragData),
+        onDragEnd: (_) => setState(() {
+          _draggedTile = null;
+          _hoveredCellPos = null;
+          _isHoveringTray = false;
+        }),
+        onDraggableCanceled: (_, _) => setState(() {
+          _draggedTile = null;
+          _hoveredCellPos = null;
+          _isHoveringTray = false;
+        }),
+        feedback: _buildDragFeedback(tile.value),
+        childWhenDragging: Opacity(
+          opacity: 0.25,
+          child: Container(
+            width: AppDimensions.defaultTrayChipSize,
+            height: AppDimensions.defaultTrayChipSize,
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border, width: 1.5),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '${tile.value}',
+              style: AppTypography.tileNumber.copyWith(
+                color: AppColors.textMuted,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
+            ),
+          ),
+        ),
+        child: tileBox,
       ),
     );
   }

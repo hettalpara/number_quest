@@ -183,5 +183,44 @@ void main() {
         expect(easy1.tray, equals(fixture.tray));
       },
     );
+
+    test(
+      'Hard Level 1 is a verified interconnected puzzle and cannot silently revert to legacy 2-equation layout',
+      () async {
+        final hard1 = (await repository.loadDifficultyLevel('Hard', 1))!;
+        expect(hard1.id, 1);
+        expect(hard1.difficulty.toLowerCase(), 'hard');
+
+        // Must have 6-9 connected equation strips, NOT the legacy 2 strips
+        expect(
+          hard1.strips.length,
+          inInclusiveRange(6, 9),
+          reason: 'Hard Level 1 must have 6–9 equations, found ${hard1.strips.length}',
+        );
+
+        // Must have >= 4 blanks and >= 4 shared number cells
+        expect(hard1.blankCount, greaterThanOrEqualTo(4));
+
+        final counts = <Pos, int>{};
+        for (final s in hard1.strips) {
+          for (final p in s.numberPositions) {
+            counts[p] = (counts[p] ?? 0) + 1;
+          }
+        }
+        final sharedCells = counts.values.where((c) => c > 1).length;
+        expect(
+          sharedCells,
+          greaterThanOrEqualTo(4),
+          reason: 'Hard Level 1 must have >= 4 shared number cells, found $sharedCells',
+        );
+
+        // Regression: Must NOT be the old 2-equation puzzle (27 - 7 = 20, 1 + 19 = 20)
+        expect(hard1.strips.length == 2, isFalse,
+            reason: 'Hard Level 1 must not be a 2-strip puzzle');
+
+        // Uniquely solvable in solver
+        expect(PuzzleSolver.isUniquelySolvable(hard1), isTrue);
+      },
+    );
   });
 }

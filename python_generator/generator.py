@@ -18,7 +18,7 @@ from .arithmetic import compute_target, eval_strip, normalize_operator
 from .templates import TEMPLATES_BY_DIFFICULTY, GridTemplate
 from .solver import PuzzleSolver
 from .duplicate_detector import PuzzleRegistry
-from .validator import HardPuzzleValidator, ComplexityReport
+from .validator import HardPuzzleValidator, ComplexityReport, TierValidator
 
 
 @dataclass
@@ -438,12 +438,11 @@ class CrossmathEngine:
                 stats.rejected_arithmetic += 1
                 continue
 
-            # For Hard puzzles, verify full complexity report
-            if diff_key == "hard":
-                report = HardPuzzleValidator.validate(candidate, check_solver=False)
-                if not report.is_valid:
-                    stats.rejected_arithmetic += 1
-                    continue
+            # Verify Phase 4 / Phase 5 tier criteria
+            is_tier_valid, tier_err = TierValidator.validate_tier_criteria(candidate, diff_key)
+            if not is_tier_valid:
+                stats.rejected_arithmetic += 1
+                continue
 
             # Register and accept!
             self.registry.register(candidate)

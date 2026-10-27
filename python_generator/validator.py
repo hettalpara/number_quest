@@ -243,3 +243,67 @@ class HardPuzzleValidator:
             solutions_count=solutions_count,
             deduction_score=deduction_score,
         )
+
+
+class TierValidator:
+    """Validates any puzzle level according to Phase 4 & Phase 5 difficulty and quality criteria."""
+
+    @classmethod
+    def validate_tier_criteria(cls, level: Level, tier: str) -> Tuple[bool, Optional[str]]:
+        t = tier.lower()
+        strip_count = len(level.strips)
+
+        # 1. Connectedness
+        if not HardPuzzleValidator.check_connectedness(level):
+            return False, "Disconnected equation strips (disjoint components)"
+
+        # 2. Arithmetic and division validity
+        for s in level.strips:
+            a_cell = level.cell_at(s.a_pos)
+            op_cell = level.cell_at(s.op_pos)
+            b_cell = level.cell_at(s.b_pos)
+            c_cell = level.cell_at(s.c_pos)
+
+            a_val = level.solution_values.get(s.a_pos, a_cell.value if a_cell else None)
+            b_val = level.solution_values.get(s.b_pos, b_cell.value if b_cell else None)
+            c_val = level.solution_values.get(s.c_pos, c_cell.value if c_cell else None)
+            op_str = op_cell.op if op_cell else None
+
+            if a_val is None or b_val is None or c_val is None or op_str is None:
+                return False, f"Missing values or operator in strip {s}"
+
+            if op_str == "/":
+                if b_val == 0:
+                    return False, f"Division by zero in strip {s}"
+                if a_val % b_val != 0:
+                    return False, f"Non-exact division in strip {s}: {a_val} / {b_val}"
+            if not eval_strip(a_val, op_str, b_val, c_val):
+                return False, f"Invalid arithmetic: {a_val} {op_str} {b_val} != {c_val}"
+
+        # 3. Operations and strip count allowed by tier
+        ops_present = {level.cell_at(s.op_pos).op for s in level.strips if level.cell_at(s.op_pos)}
+        if t == "easy":
+            if not (2 <= strip_count <= 4):
+                return False, f"Easy strip count {strip_count} not in range [2, 4]"
+            if not ops_present.issubset({"+", "-"}):
+                return False, f"Easy tier contains disallowed operators: {ops_present}"
+            if not (2 <= level.blank_count <= 4):
+                return False, f"Easy blank count {level.blank_count} not in range [2, 4]"
+        elif t == "medium":
+            if not (4 <= strip_count <= 6):
+                return False, f"Medium strip count {strip_count} not in range [4, 6]"
+            if not ops_present.issubset({"+", "-", "x", "*"}):
+                return False, f"Medium tier contains disallowed operators: {ops_present}"
+            if not (3 <= level.blank_count <= 6):
+                return False, f"Medium blank count {level.blank_count} not in range [3, 6]"
+        elif t == "hard":
+            report = HardPuzzleValidator.validate(level, check_solver=False)
+            if not report.is_valid:
+                return False, report.rejection_reason
+
+        # 4. Solvability and Uniqueness via solver
+        sol_count, found_sol = PuzzleSolver.count_solutions(level, limit=2)
+        if sol_count != 1:
+            return False, f"Level has {sol_count} solutions (expected strictly 1)"
+
+        return True, None
