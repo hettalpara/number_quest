@@ -141,8 +141,7 @@ void main() {
       Finder target,
     ) async {
       final gesture = await tester.startGesture(tester.getCenter(source));
-      // Hold for long press threshold (>150ms)
-      await tester.pump(const Duration(milliseconds: 250));
+      // Immediate response with zero delay/timers:
       await gesture.moveTo(tester.getCenter(target));
       await tester.pump();
       await gesture.up();
@@ -155,7 +154,7 @@ void main() {
       Offset targetOffset,
     ) async {
       final gesture = await tester.startGesture(tester.getCenter(source));
-      await tester.pump(const Duration(milliseconds: 250));
+      // Immediate response with zero delay/timers:
       await gesture.moveTo(targetOffset);
       await tester.pump();
       await gesture.up();
@@ -436,6 +435,140 @@ void main() {
       // PuzzleScreen for Level 2 is loaded
       expect(find.byType(PuzzleScreen), findsOneWidget);
       expect(find.text('Easy • Level 2'), findsOneWidget);
+    });
+
+    testWidgets('11. Immediate touch-and-drag response: tile follows finger immediately without long-press delay', (tester) async {
+      await setupPortraitDevice(tester);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const PuzzleScreen(
+            difficulty: DifficultyTier.easy,
+            levelNumber: 1,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final trayTile7 = find.byKey(const Key('tray_tile_tile_1_7'));
+      final cell12 = find.byKey(const Key('cell_1_2'));
+
+      // Start gesture and immediately move without any delay
+      final gesture = await tester.startGesture(tester.getCenter(trayTile7));
+      await gesture.moveTo(tester.getCenter(cell12));
+      await tester.pump(); // Feedback rendered over cell
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      // Placed immediately
+      expect(find.descendant(of: cell12, matching: find.text('7')), findsOneWidget);
+    });
+
+    testWidgets('12. Short drags and long drags execute accurately and smoothly', (tester) async {
+      await setupPortraitDevice(tester);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: PuzzleScreen(
+            difficulty: DifficultyTier.easy,
+            levelNumber: 99,
+            customLevel: createTwoBlankLevel(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final trayTile7 = find.byKey(const Key('tray_tile_tile_1_7'));
+      final trayTile5 = find.byKey(const Key('tray_tile_tile_2_5'));
+      final cell02 = find.byKey(const Key('cell_0_2')); // top row blank (long drag from tray)
+      final cell22 = find.byKey(const Key('cell_2_2')); // bottom row blank (short drag from tray)
+
+      // Short drag from tray to row 2
+      await dragFinderToFinder(tester, trayTile7, cell22);
+      expect(find.descendant(of: cell22, matching: find.text('7')), findsOneWidget);
+
+      // Long drag from tray across entire board to row 0
+      await dragFinderToFinder(tester, trayTile5, cell02);
+      expect(find.descendant(of: cell02, matching: find.text('5')), findsOneWidget);
+    });
+
+    testWidgets('13. Fast quick drag between tray and puzzle cell places tile reliably', (tester) async {
+      await setupPortraitDevice(tester);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const PuzzleScreen(
+            difficulty: DifficultyTier.easy,
+            levelNumber: 1,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final trayTile7 = find.byKey(const Key('tray_tile_tile_1_7'));
+      final cell12 = find.byKey(const Key('cell_1_2'));
+
+      // Fast drag: rapid pointer movement
+      final gesture = await tester.startGesture(tester.getCenter(trayTile7));
+      final start = tester.getCenter(trayTile7);
+      final end = tester.getCenter(cell12);
+
+      // Quick 3-step interpolation without waiting
+      await gesture.moveTo(Offset.lerp(start, end, 0.33)!);
+      await tester.pump();
+      await gesture.moveTo(Offset.lerp(start, end, 0.66)!);
+      await tester.pump();
+      await gesture.moveTo(end);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: cell12, matching: find.text('7')), findsOneWidget);
+    });
+
+    testWidgets('14. Drag-and-drop and tap-to-place work side-by-side without gesture conflict', (tester) async {
+      await setupPortraitDevice(tester);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: PuzzleScreen(
+            difficulty: DifficultyTier.easy,
+            levelNumber: 99,
+            customLevel: createTwoBlankLevel(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final trayTile7 = find.byKey(const Key('tray_tile_tile_1_7'));
+      final trayTile5 = find.byKey(const Key('tray_tile_tile_2_5'));
+      final cell02 = find.byKey(const Key('cell_0_2'));
+      final cell22 = find.byKey(const Key('cell_2_2'));
+
+      // Action 1: Drag tile 7 to cell (2, 2)
+      await dragFinderToFinder(tester, trayTile7, cell22);
+      expect(find.descendant(of: cell22, matching: find.text('7')), findsOneWidget);
+
+      // Action 2: Tap-to-place tile 5 to cell (0, 2)
+      await tester.tap(cell02); // select cell
+      await tester.pumpAndSettle();
+      await tester.tap(trayTile5); // tap tray tile
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: cell02, matching: find.text('5')), findsOneWidget);
+
+      // Action 3: Tap placed cell (2, 2) returns tile 7 to tray (leaving cell selected)
+      await tester.tap(cell22);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: cell22, matching: find.text('?')), findsOneWidget);
+
+      // Tap tray tile 7 places it back into selected cell (2, 2)
+      await tester.tap(trayTile7);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: cell22, matching: find.text('7')), findsOneWidget);
     });
   });
 }

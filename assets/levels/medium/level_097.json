@@ -23,7 +23,7 @@
       "c": 2,
       "t": "n",
       "v": 9,
-      "blank": true
+      "blank": false
     },
     {
       "r": 0,
@@ -110,7 +110,7 @@
       "c": 4,
       "t": "n",
       "v": 28,
-      "blank": false
+      "blank": true
     }
   ],
   "strips": [
@@ -204,8 +204,8 @@
     ]
   ],
   "tray": [
-    9,
     19,
+    28,
     28
   ]
 }

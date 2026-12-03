@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/game_services.dart';
 import '../../core/theme/theme.dart';
@@ -236,28 +237,29 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Row(
-                            children: const [
-                              Text(
-                                'Playable Arithmetic Crossword',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 11,
-                                  color: AppColors.textPrimary,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(),
+                            child: Row(
+                              children: const [
+                                Text(
+                                  'Playable Arithmetic Crossword',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11,
+                                    color: AppColors.textPrimary,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
+                                SizedBox(width: 4),
+                                Text(
                                   '— Tap blank, then select tile below.',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: AppColors.textPrimary,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -265,19 +267,39 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                   ),
                 ),
 
-                // Crossword Board
+                // Crossword Board with Dynamic Responsive Cell Sizing (No scrolling)
                 Expanded(
                   child: Center(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: SingleChildScrollView(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppDimensions.spacingMd,
-                            vertical: AppDimensions.spacingSm,
-                          ),
-                          child: _buildBoard(state),
-                        ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppDimensions.spacingSm,
+                        vertical: 4,
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cols = state.level.cols;
+                          final rows = state.level.rows;
+                          final cellGap = (constraints.maxWidth < 380 || cols > 7 || rows > 7) ? 4.0 : 6.0;
+                          final boardPadding = (constraints.maxWidth < 380 || cols > 7 || rows > 7) ? 10.0 : AppDimensions.spacingMd;
+
+                          // Account for boardPadding, container borders (1.5 * 2 = 3px), and 4px safety buffer
+                          const containerBorderWidth = 4.0;
+                          final availWidth = constraints.maxWidth - (boardPadding * 2) - containerBorderWidth;
+                          final availHeight = constraints.maxHeight - (boardPadding * 2) - containerBorderWidth;
+
+                          final maxCellW = (availWidth - ((cols - 1) * cellGap)) / cols;
+                          final maxCellH = (availHeight - ((rows - 1) * cellGap)) / rows;
+
+                          final computedSize = (maxCellW < maxCellH ? maxCellW : maxCellH).floorToDouble();
+                          final cellSize = computedSize.clamp(20.0, AppDimensions.defaultCellSize);
+
+                          return _buildBoard(
+                            state,
+                            cellSize: cellSize,
+                            cellGap: cellGap,
+                            boardPadding: boardPadding,
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -348,11 +370,16 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     );
   }
 
-  Widget _buildBoard(PuzzleState state) {
+  Widget _buildBoard(
+    PuzzleState state, {
+    double cellSize = AppDimensions.defaultCellSize,
+    double cellGap = 6.0,
+    double boardPadding = AppDimensions.spacingMd,
+  }) {
     final level = state.level;
 
     return Container(
-      padding: const EdgeInsets.all(AppDimensions.spacingMd),
+      padding: EdgeInsets.all(boardPadding),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
@@ -369,13 +396,13 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         mainAxisSize: MainAxisSize.min,
         children: List.generate(level.rows, (r) {
           return Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: EdgeInsets.only(bottom: r < level.rows - 1 ? cellGap : 0),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: List.generate(level.cols, (c) {
                 return Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: _buildGridCell(state, Pos(r, c)),
+                  padding: EdgeInsets.only(right: c < level.cols - 1 ? cellGap : 0),
+                  child: _buildGridCell(state, Pos(r, c), cellSize: cellSize),
                 );
               }),
             ),
@@ -385,27 +412,31 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     );
   }
 
-  Widget _buildGridCell(PuzzleState state, Pos pos) {
+  Widget _buildGridCell(
+    PuzzleState state,
+    Pos pos, {
+    double cellSize = AppDimensions.defaultCellSize,
+  }) {
     final cell = state.level.cellAt(pos);
     if (cell == null || cell.type == CellType.empty) {
-      return const SizedBox(
-        width: AppDimensions.defaultCellSize,
-        height: AppDimensions.defaultCellSize,
+      return SizedBox(
+        width: cellSize,
+        height: cellSize,
       );
     }
 
     switch (cell.type) {
       case CellType.empty:
-        return const SizedBox(
-          width: AppDimensions.defaultCellSize,
-          height: AppDimensions.defaultCellSize,
+        return SizedBox(
+          width: cellSize,
+          height: cellSize,
         );
       case CellType.number:
-        return _buildNumberCell(state, pos, cell);
+        return _buildNumberCell(state, pos, cell, cellSize: cellSize);
       case CellType.op:
-        return _buildOperatorCell(state, pos, cell.op);
+        return _buildOperatorCell(state, pos, cell.op, cellSize: cellSize);
       case CellType.equals:
-        return _buildOperatorCell(state, pos, '=');
+        return _buildOperatorCell(state, pos, '=', cellSize: cellSize);
     }
   }
 
@@ -448,7 +479,16 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     );
   }
 
-  Widget _buildNumberCell(PuzzleState state, Pos pos, Cell cell) {
+  Widget _buildNumberCell(
+    PuzzleState state,
+    Pos pos,
+    Cell cell, {
+    double cellSize = AppDimensions.defaultCellSize,
+  }) {
+    final scale = (cellSize / AppDimensions.defaultCellSize).clamp(0.4, 1.0);
+    final borderRadius = (12.0 * scale).clamp(6.0, 12.0);
+    final numberFontSize = (20.0 * scale).clamp(11.0, 20.0);
+
     if (!cell.isBlank) {
       // Fixed Number Cell: rejects drop targets and displays clue
       return DragTarget<DraggedTileData>(
@@ -458,12 +498,12 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           return Semantics(
             label: 'Fixed clue ${cell.value} at row ${pos.r + 1}, column ${pos.c + 1}',
             child: Container(
-              width: AppDimensions.defaultCellSize,
-              height: AppDimensions.defaultCellSize,
+              width: cellSize,
+              height: cellSize,
               decoration: BoxDecoration(
                 color: AppColors.tileFixed,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFEADFC9), width: 1.5),
+                borderRadius: BorderRadius.circular(borderRadius),
+                border: Border.all(color: const Color(0xFFEADFC9), width: (1.5 * scale).clamp(1.0, 1.5)),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withAlpha(8),
@@ -477,7 +517,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                 '${cell.value}',
                 style: AppTypography.tileNumber.copyWith(
                   fontWeight: FontWeight.w800,
-                  fontSize: 20,
+                  fontSize: numberFontSize,
                 ),
               ),
             ),
@@ -502,20 +542,20 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
       if (isHovered) {
         borderColor = AppColors.accentGold;
-        borderWidth = 3.0;
+        borderWidth = 3.0 * scale;
         fillColor = AppColors.tileSelected;
       } else if (isDragActive && !isDraggedSource) {
         // Highlight valid empty puzzle cells when dragging begins
         borderColor = AppColors.accentGold.withAlpha(200);
-        borderWidth = 2.0;
+        borderWidth = 2.0 * scale;
         fillColor = AppColors.tileBlankMint;
       } else if (isSelected) {
         borderColor = AppColors.accentGold;
-        borderWidth = 2.5;
+        borderWidth = 2.5 * scale;
         fillColor = AppColors.tileSelected;
       } else {
         borderColor = const Color(0xFFBCE3DC);
-        borderWidth = 1.5;
+        borderWidth = 1.5 * scale;
         fillColor = AppColors.tileBlankMint;
       }
 
@@ -552,14 +592,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
               color: Colors.transparent,
               child: InkWell(
                 onTap: () => _controller?.selectCell(pos),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(borderRadius),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
-                  width: AppDimensions.defaultCellSize,
-                  height: AppDimensions.defaultCellSize,
+                  width: cellSize,
+                  height: cellSize,
                   decoration: BoxDecoration(
                     color: fillColor,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(borderRadius),
                     border: Border.all(color: borderColor, width: borderWidth),
                     boxShadow: [
                       if (isHovered || isSelected)
@@ -586,7 +626,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                   child: Text(
                     '?',
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: numberFontSize,
                       fontWeight: FontWeight.w800,
                       color: isHovered ? AppColors.accentGold : AppColors.textMuted,
                     ),
@@ -618,19 +658,19 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
     if (isSelected) {
       borderColor = AppColors.accentGold;
-      borderWidth = 2.5;
+      borderWidth = 2.5 * scale;
       fillColor = AppColors.tileSelected;
     } else if (allCorrect) {
       borderColor = AppColors.correctGreen;
-      borderWidth = 2.0;
+      borderWidth = 2.0 * scale;
       fillColor = AppColors.tilePlaced;
     } else if (anyWrong) {
       borderColor = AppColors.wrongRed;
-      borderWidth = 2.0;
+      borderWidth = 2.0 * scale;
       fillColor = const Color(0xFFFFEBEE);
     } else {
       borderColor = AppColors.primaryTeal;
-      borderWidth = 2.0;
+      borderWidth = 2.0 * scale;
       fillColor = AppColors.softMint;
     }
 
@@ -646,14 +686,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       color: Colors.transparent,
       child: InkWell(
         onTap: () => _controller?.selectCell(pos),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(borderRadius),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          width: AppDimensions.defaultCellSize,
-          height: AppDimensions.defaultCellSize,
+          width: cellSize,
+          height: cellSize,
           decoration: BoxDecoration(
             color: fillColor,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(borderRadius),
             border: Border.all(color: borderColor, width: borderWidth),
             boxShadow: [
               if (isSelected)
@@ -676,16 +716,16 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             tween: Tween(begin: 0.82, end: 1.0),
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutBack,
-            builder: (context, scale, child) {
+            builder: (context, animScale, child) {
               return Transform.scale(
-                scale: scale,
+                scale: animScale,
                 child: child,
               );
             },
             child: Text(
               '${cell.placed}',
               style: TextStyle(
-                fontSize: 20,
+                fontSize: numberFontSize,
                 fontWeight: FontWeight.w800,
                 color: anyWrong ? AppColors.wrongRed : AppColors.primaryTeal,
               ),
@@ -702,12 +742,13 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       onWillAcceptWithDetails: (_) => false,
       builder: (context, candidateData, rejectedData) {
         return Semantics(
-          label: 'Cell row ${pos.r + 1} column ${pos.c + 1}, contains ${cell.placed}. Hold to drag or tap to return',
-          child: LongPressDraggable<DraggedTileData>(
+          label: 'Cell row ${pos.r + 1} column ${pos.c + 1}, contains ${cell.placed}. Drag to move or tap to return',
+          child: Draggable<DraggedTileData>(
             data: dragData,
-            delay: const Duration(milliseconds: 150),
-            hapticFeedbackOnStart: true,
-            onDragStarted: () => setState(() => _draggedTile = dragData),
+            onDragStarted: () {
+              HapticFeedback.selectionClick();
+              setState(() => _draggedTile = dragData);
+            },
             onDragEnd: (_) => setState(() {
               _draggedTile = null;
               _hoveredCellPos = null;
@@ -722,15 +763,15 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             childWhenDragging: Opacity(
               opacity: 0.35,
               child: Container(
-                width: AppDimensions.defaultCellSize,
-                height: AppDimensions.defaultCellSize,
+                width: cellSize,
+                height: cellSize,
                 decoration: BoxDecoration(
                   color: AppColors.background,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(borderRadius),
                   border: Border.all(color: AppColors.border, width: 1.5),
                 ),
                 alignment: Alignment.center,
-                child: const Text('?', style: TextStyle(color: AppColors.textMuted)),
+                child: Text('?', style: TextStyle(color: AppColors.textMuted, fontSize: numberFontSize)),
               ),
             ),
             child: cellWidget,
@@ -740,7 +781,16 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     );
   }
 
-  Widget _buildOperatorCell(PuzzleState state, Pos pos, String symbol) {
+  Widget _buildOperatorCell(
+    PuzzleState state,
+    Pos pos,
+    String symbol, {
+    double cellSize = AppDimensions.defaultCellSize,
+  }) {
+    final scale = (cellSize / AppDimensions.defaultCellSize).clamp(0.4, 1.0);
+    final borderRadius = (12.0 * scale).clamp(6.0, 12.0);
+    final operatorFontSize = (20.0 * scale).clamp(11.0, 20.0);
+
     final strip = state.level.strips
         .where((s) => s.cells.contains(pos))
         .firstOrNull;
@@ -760,18 +810,18 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         return Semantics(
           label: 'Operator $symbol at row ${pos.r + 1}, column ${pos.c + 1}',
           child: Container(
-            width: AppDimensions.defaultCellSize,
-            height: AppDimensions.defaultCellSize,
+            width: cellSize,
+            height: cellSize,
             decoration: BoxDecoration(
               color: AppColors.tileOperator,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: borderColor, width: 1.2),
+              borderRadius: BorderRadius.circular(borderRadius),
+              border: Border.all(color: borderColor, width: (1.2 * scale).clamp(0.8, 1.2)),
             ),
             alignment: Alignment.center,
             child: Text(
               symbol,
               style: AppTypography.tileOperator.copyWith(
-                fontSize: 20,
+                fontSize: operatorFontSize,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
               ),
@@ -963,12 +1013,13 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     }
 
     return Semantics(
-      label: 'Number tile ${tile.value}, available. Hold to drag or tap to place',
-      child: LongPressDraggable<DraggedTileData>(
+      label: 'Number tile ${tile.value}, available. Drag to move or tap to place',
+      child: Draggable<DraggedTileData>(
         data: dragData,
-        delay: const Duration(milliseconds: 150),
-        hapticFeedbackOnStart: true,
-        onDragStarted: () => setState(() => _draggedTile = dragData),
+        onDragStarted: () {
+          HapticFeedback.selectionClick();
+          setState(() => _draggedTile = dragData);
+        },
         onDragEnd: (_) => setState(() {
           _draggedTile = null;
           _hoveredCellPos = null;

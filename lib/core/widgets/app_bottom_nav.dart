@@ -29,29 +29,41 @@ class AppBottomNav extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: SafeArea(
         top: false,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _buildNavItem(
-              index: 0,
-              icon: Icons.home_rounded,
-              label: 'Home',
-              key: const Key('home_nav_home'),
+            Expanded(
+              child: Center(
+                child: _buildNavItem(
+                  index: 0,
+                  icon: Icons.home_rounded,
+                  label: 'Home',
+                  key: const Key('home_nav_home'),
+                ),
+              ),
             ),
-            _buildNavItem(
-              index: 1,
-              icon: Icons.bar_chart_rounded,
-              label: 'Progress',
-              key: const Key('home_nav_progress'),
+            Expanded(
+              child: Center(
+                child: _buildNavItem(
+                  index: 1,
+                  icon: Icons.bar_chart_rounded,
+                  label: 'Progress',
+                  key: const Key('home_nav_progress'),
+                ),
+              ),
             ),
-            _buildNavItem(
-              index: 2,
-              icon: Icons.settings_rounded,
-              label: 'Settings',
-              key: const Key('home_nav_settings'),
+            Expanded(
+              child: Center(
+                child: _buildNavItem(
+                  index: 2,
+                  icon: Icons.settings_rounded,
+                  label: 'Settings',
+                  key: const Key('home_nav_settings'),
+                ),
+              ),
             ),
           ],
         ),

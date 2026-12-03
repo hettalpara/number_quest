@@ -19,6 +19,8 @@ from .templates import TEMPLATES_BY_DIFFICULTY, GridTemplate
 from .solver import PuzzleSolver
 from .duplicate_detector import PuzzleRegistry
 from .validator import HardPuzzleValidator, ComplexityReport, TierValidator
+from .canonical_board import CanonicalSolutionBoard, CanonicalBoardBuilder
+from .canonical_validator import CanonicalPuzzleValidator, PuzzleStatus
 
 
 @dataclass
@@ -271,104 +273,80 @@ class CrossmathEngine:
         rng: random.Random,
         config: Optional[DifficultyConfig] = None,
     ) -> Optional[Level]:
-        """Generates a candidate level for the given difficulty."""
+        """Generates a verified, canonical candidate level conforming to all arithmetic standards."""
         diff_key = difficulty.lower()
         cfg = config or DEFAULT_CONFIGS.get(diff_key)
         if cfg is None:
             raise ValueError(f"Unknown difficulty: {difficulty}")
 
+        # 1. Select template topology
         template = rng.choice(cfg.templates)
-        solved = self._solve_template_arithmetic(template, cfg, rng)
-        if solved is None:
+
+        # 2. Build globally consistent CanonicalSolutionBoard with single-value assignments
+        board = CanonicalBoardBuilder.solve_template(
+            template=template,
+            allowed_ops=cfg.allowed_ops,
+            min_num=cfg.min_num,
+            max_num=cfg.max_num,
+            rng=rng,
+            max_attempts=cfg.max_solve_attempts,
+        )
+        if board is None:
             return None
 
-        assignment, strip_ops = solved
-
-        # Create 2D grid initialized to empty
-        grid = [[Cell.empty() for _ in range(template.cols)] for _ in range(template.rows)]
-
-        # Place operator and equals cells
-        for s in template.strips:
-            grid[s.op_pos.r][s.op_pos.c] = Cell.operator(strip_ops[s])
-            grid[s.eq_pos.r][s.eq_pos.c] = Cell.equals()
-
-        # Place numbers as fixed initially
-        for p, val in assignment.items():
-            grid[p.r][p.c] = Cell.number(value=val, is_blank=False)
-
+        # 3. Choose safe blanks preventing commutative intersection traps
         target_blanks = rng.randint(cfg.target_blanks_min, cfg.target_blanks_max)
-        target_blanks = min(target_blanks, len(assignment) - 1)  # Leave at least 1 clue
+        target_blanks = min(target_blanks, len(board.number_values) - 1)  # Leave at least 1 clue
 
+        chosen_blanks = CanonicalBoardBuilder.select_safe_blanks(
+            board=board,
+            target_blanks=target_blanks,
+            rng=rng,
+            difficulty=diff_key,
+        )
+        if chosen_blanks is None:
+            return None
+
+        # 4. For Hard puzzles, optionally verify a decoy tile
+        extra_decoys = []
         if diff_key == "hard":
-            chosen_blanks = self._select_hard_deduction_blanks(template, assignment, target_blanks, rng)
-        else:
-            # Select blanks prioritizing intersections
-            intersections = [p for p in template.intersection_positions if p in assignment]
-            non_intersections = [p for p in template.number_positions if p not in set(intersections)]
-
-            rng.shuffle(intersections)
-            rng.shuffle(non_intersections)
-
-            chosen_blanks = []
-            for p in intersections:
-                if len(chosen_blanks) < target_blanks:
-                    chosen_blanks.append(p)
-
-            for p in non_intersections:
-                if len(chosen_blanks) < target_blanks:
-                    chosen_blanks.append(p)
-
-        # Mark blanks and build tray
-        tray = []
-        for p in chosen_blanks:
-            grid[p.r][p.c].is_blank = True
-            tray.append(assignment[p])
-
-        # For Hard puzzles, add up to 1-2 verified decoy tiles that do not break solution uniqueness
-        if diff_key == "hard":
-            temp_level = Level(
-                puzzle_id=puzzle_id,
-                difficulty=difficulty,
-                rows=template.rows,
-                cols=template.cols,
-                grid=grid,
-                strips=list(template.strips),
-                tray=list(tray),
-                solution_values=assignment,
-            )
+            test_level = board.to_level(puzzle_id, difficulty, chosen_blanks)
             potential_decoys = list(range(cfg.min_num, cfg.max_num + 1))
             rng.shuffle(potential_decoys)
-            decoys_added = 0
             for d in potential_decoys:
-                if decoys_added >= 1:
-                    break
-                if d not in tray:
-                    temp_level.tray.append(d)
-                    sol_cnt, _ = PuzzleSolver.count_solutions(temp_level, limit=2)
+                if d not in test_level.tray:
+                    test_level.tray.append(d)
+                    sol_cnt, _ = PuzzleSolver.count_solutions(test_level, limit=2)
                     if sol_cnt == 1:
-                        tray.append(d)
-                        decoys_added += 1
+                        extra_decoys.append(d)
+                        break
                     else:
-                        temp_level.tray.pop()
+                        test_level.tray.pop()
 
-        rng.shuffle(tray)
-
-        level = Level(
+        # 5. Materialize the playable Level from the CanonicalSolutionBoard
+        level = board.to_level(
             puzzle_id=puzzle_id,
             difficulty=difficulty,
-            rows=template.rows,
-            cols=template.cols,
-            grid=grid,
-            strips=list(template.strips),
-            tray=tray,
-            solution_values=assignment,
+            blanks=chosen_blanks,
+            extra_decoys=extra_decoys,
         )
+        rng.shuffle(level.tray)
 
-        # For Hard puzzles, verify structural complexity standards immediately
+        # 6. Hard-mode structural complexity validation
         if diff_key == "hard":
             report = HardPuzzleValidator.validate(level, check_solver=False)
             if not report.is_valid:
                 return None
+
+        # 7. Independent Full-Board Validation Check
+        val_report = CanonicalPuzzleValidator.validate_level(
+            level.to_dict(),
+            file_path=f"candidate_{puzzle_id}",
+            check_solver=False,
+            strict_anti_trap=True,
+        )
+        if val_report.status != PuzzleStatus.VALID:
+            return None
 
         return level
 

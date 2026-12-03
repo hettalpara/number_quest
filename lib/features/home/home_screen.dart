@@ -229,31 +229,38 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.play_arrow_rounded, size: 28),
           const SizedBox(width: 8),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                activeSession != null ? 'Continue' : 'Play Number Quest',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.2,
-                ),
-              ),
-              if (activeSession != null)
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  '${activeSession.difficulty} • Level ${activeSession.levelId}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white.withAlpha(220),
+                  activeSession != null ? 'Continue' : 'Play Number Quest',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.2,
                   ),
                 ),
-            ],
+                if (activeSession != null)
+                  Text(
+                    '${activeSession.difficulty} • Level ${activeSession.levelId}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withAlpha(220),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -262,6 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildPlayNewButton() {
     return OutlinedButton.icon(
+      key: const Key('home_play_new_button'),
       onPressed: () {
         Navigator.of(context)
             .push(

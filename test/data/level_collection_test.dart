@@ -111,16 +111,62 @@ void main() {
       expect(seenCanonicalKeys.length, 550);
     });
 
-    test('Sample set across all 3 tiers has strictly 1 unique solution according to PuzzleSolver', () async {
-      // Test key indices across all three tiers
+    test('All 550 levels across all 3 tiers have valid ground truth math, connected layout, and strictly 1 unique solution', () async {
       for (final tier in DifficultyTier.values) {
-        final sampleIds = [1, 2, 5, 10, 25, 50, tier.totalLevels];
-        for (final id in sampleIds) {
+        for (var id = 1; id <= tier.totalLevels; id++) {
           final level = (await repository.loadDifficultyLevel(
             tier.displayName,
             id,
           ))!;
 
+          // 1. Verify ground-truth arithmetic for every strip
+          for (var sIdx = 0; sIdx < level.strips.length; sIdx++) {
+            final strip = level.strips[sIdx];
+            final cellA = level.cellAt(strip.aPos)!;
+            final cellOp = level.cellAt(strip.opPos)!;
+            final cellB = level.cellAt(strip.bPos)!;
+            final cellC = level.cellAt(strip.cPos)!;
+
+            expect(
+              evalStrip(cellA.value, cellOp.op, cellB.value, cellC.value),
+              isTrue,
+              reason:
+                  'Ground truth arithmetic failed in ${tier.displayName} Level $id, strip $sIdx: ${cellA.value} ${cellOp.op} ${cellB.value} = ${cellC.value}',
+            );
+          }
+
+          // 2. Verify all strips are connected
+          if (level.strips.length > 1) {
+            final adj = <int, Set<int>>{};
+            for (var i = 0; i < level.strips.length; i++) {
+              adj[i] = <int>{};
+            }
+            for (var i = 0; i < level.strips.length; i++) {
+              final numsI = level.strips[i].numberPositions.toSet();
+              for (var j = i + 1; j < level.strips.length; j++) {
+                final numsJ = level.strips[j].numberPositions.toSet();
+                if (numsI.intersection(numsJ).isNotEmpty) {
+                  adj[i]!.add(j);
+                  adj[j]!.add(i);
+                }
+              }
+            }
+            final visited = <int>{};
+            final queue = [0];
+            while (queue.isNotEmpty) {
+              final curr = queue.removeLast();
+              if (visited.add(curr)) {
+                queue.addAll(adj[curr]!.difference(visited));
+              }
+            }
+            expect(
+              visited.length,
+              equals(level.strips.length),
+              reason: 'Disconnected strips detected in ${tier.displayName} Level $id',
+            );
+          }
+
+          // 3. Verify unique solvability (countSolutions == 1)
           final solutionCount = PuzzleSolver.countSolutions(level, limit: 2);
           expect(
             solutionCount,
@@ -128,7 +174,6 @@ void main() {
             reason:
                 'Level $id of ${tier.displayName} must have strictly 1 solution, but found $solutionCount',
           );
-          expect(PuzzleSolver.isUniquelySolvable(level), isTrue);
         }
       }
     });

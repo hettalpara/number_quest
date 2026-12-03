@@ -10,7 +10,7 @@
       "c": 0,
       "t": "n",
       "v": 6,
-      "blank": true
+      "blank": false
     },
     {
       "r": 0,
@@ -54,7 +54,7 @@
       "c": 0,
       "t": "n",
       "v": 6,
-      "blank": true
+      "blank": false
     },
     {
       "r": 2,
@@ -109,7 +109,7 @@
       "c": 0,
       "t": "n",
       "v": 1,
-      "blank": false
+      "blank": true
     },
     {
       "r": 4,
@@ -134,14 +134,14 @@
       "c": 4,
       "t": "n",
       "v": 6,
-      "blank": false
+      "blank": true
     },
     {
       "r": 4,
       "c": 6,
       "t": "n",
       "v": 3,
-      "blank": true
+      "blank": false
     },
     {
       "r": 5,
@@ -153,7 +153,7 @@
       "c": 6,
       "t": "n",
       "v": 16,
-      "blank": false
+      "blank": true
     }
   ],
   "strips": [
@@ -291,13 +291,12 @@
     ]
   ],
   "tray": [
-    6,
-    29,
-    2,
+    1,
     13,
+    2,
     6,
-    3,
+    13,
     7,
-    13
+    16
   ]
 }

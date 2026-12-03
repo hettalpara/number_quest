@@ -19,7 +19,6 @@ def compute_symmetry_variants(level: Level) -> Set[str]:
     variants: Set[str] = set()
     rows, cols = level.rows, level.cols
 
-    # Collect non-empty cells
     cells = []
     for r in range(rows):
         for c in range(cols):
@@ -27,7 +26,6 @@ def compute_symmetry_variants(level: Level) -> Set[str]:
             if cell.cell_type != CellType.EMPTY:
                 cells.append((r, c, cell.cell_type, cell.op, cell.value, cell.is_blank))
 
-    # Strip coordinates
     strips_coords = [
         [(p.r, p.c) for p in s.cells]
         for s in level.strips
@@ -35,7 +33,6 @@ def compute_symmetry_variants(level: Level) -> Set[str]:
 
     tray_part = ",".join(map(str, sorted(level.tray)))
 
-    # Define coordinate transforms (r, c) -> (new_r, new_c, new_rows, new_cols)
     transforms = [
         ("id", lambda r, c, R, C: (r, c, R, C)),
         ("rot180", lambda r, c, R, C: (R - 1 - r, C - 1 - c, R, C)),
@@ -43,7 +40,6 @@ def compute_symmetry_variants(level: Level) -> Set[str]:
         ("flip_v", lambda r, c, R, C: (R - 1 - r, c, R, C)),
     ]
 
-    # If square, also allow 90 and 270 deg rotations and diagonal flips
     if rows == cols:
         transforms.extend([
             ("rot90", lambda r, c, R, C: (c, R - 1 - r, C, R)),

@@ -26,9 +26,11 @@ class BrandHeader extends StatelessWidget {
           // Foreground brand title and logo
           Align(
             alignment: Alignment.center,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                 // Geometric Crossword Logo Mark
                 _buildLogoIcon(),
                 const SizedBox(height: 8),
@@ -58,7 +60,8 @@ class BrandHeader extends StatelessWidget {
               ],
             ),
           ),
-        ],
+        ),
+      ],
       ),
     );
   }

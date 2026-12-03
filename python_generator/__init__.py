@@ -12,6 +12,9 @@ from .duplicate_detector import PuzzleRegistry, compute_symmetry_variants, get_t
 from .generator import CrossmathEngine, DifficultyConfig, DEFAULT_CONFIGS, GenerationStats
 from .exporter import export_collection_json, export_individual_levels
 
+from .canonical_board import CanonicalSolutionBoard, CanonicalBoardBuilder
+from .canonical_validator import CanonicalPuzzleValidator, ValidationReport, PuzzleStatus
+
 __all__ = [
     "Pos",
     "Cell",
@@ -34,4 +37,9 @@ __all__ = [
     "GenerationStats",
     "export_collection_json",
     "export_individual_levels",
+    "CanonicalSolutionBoard",
+    "CanonicalBoardBuilder",
+    "CanonicalPuzzleValidator",
+    "ValidationReport",
+    "PuzzleStatus",
 ]

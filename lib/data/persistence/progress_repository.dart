@@ -195,7 +195,13 @@ class SharedPrefsProgressRepository implements ProgressRepository {
       '${difficulty.toLowerCase()}_$levelId';
 
   @override
-  int get coins => _prefs.getInt(_keyCoins) ?? initialCoins;
+  int get coins {
+    try {
+      return _prefs.getInt(_keyCoins) ?? initialCoins;
+    } catch (_) {
+      return initialCoins;
+    }
+  }
 
   @override
   bool isLevelCompleted(String difficulty, int levelId) {

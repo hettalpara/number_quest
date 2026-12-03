@@ -59,12 +59,16 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
           children: [
             DifficultyBadge(tier: widget.difficulty, size: 28),
             const SizedBox(width: 8),
-            Text(
-              '${widget.difficulty.displayName} Levels',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+            Flexible(
+              child: Text(
+                '${widget.difficulty.displayName} Levels',
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
           ],

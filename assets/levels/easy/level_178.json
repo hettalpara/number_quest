@@ -10,7 +10,7 @@
       "c": 0,
       "t": "n",
       "v": 1,
-      "blank": true
+      "blank": false
     },
     {
       "r": 1,
@@ -60,7 +60,7 @@
       "c": 2,
       "t": "n",
       "v": 13,
-      "blank": false
+      "blank": true
     }
   ],
   "strips": [
@@ -111,6 +111,6 @@
   ],
   "tray": [
     12,
-    1
+    13
   ]
 }

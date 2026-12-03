@@ -10,7 +10,7 @@
       "c": 0,
       "t": "n",
       "v": 5,
-      "blank": false
+      "blank": true
     },
     {
       "r": 0,
@@ -23,7 +23,7 @@
       "c": 2,
       "t": "n",
       "v": 4,
-      "blank": true
+      "blank": false
     },
     {
       "r": 0,
@@ -48,7 +48,7 @@
       "c": 2,
       "t": "n",
       "v": 10,
-      "blank": false
+      "blank": true
     },
     {
       "r": 3,
@@ -60,7 +60,7 @@
       "c": 0,
       "t": "n",
       "v": 1,
-      "blank": true
+      "blank": false
     },
     {
       "r": 4,
@@ -157,8 +157,8 @@
     ]
   ],
   "tray": [
-    4,
+    10,
     14,
-    1
+    5
   ]
 }

@@ -361,6 +361,261 @@ class TestSumBuddyGenerator(unittest.TestCase):
         self.assertFalse(report.is_valid)
         self.assertIn("Strip count", report.rejection_reason)
 
+    # 19. Easy Level 12 problem reproduction: 11 + 4 = 15 vs 4 - 10 = 1 must be rejected
+    def test_19_easy_12_contradictory_board_rejected(self):
+        from python_generator.canonical_validator import CanonicalPuzzleValidator, PuzzleStatus
+
+        # Contradictory board:
+        # Strip 1 (H): 11 + 4 = 15
+        # Strip 2 (V): 4 - 10 = 1 (Contradictory / Impossible)
+        contradictory_data = {
+            "id": 12,
+            "difficulty": "Easy",
+            "rows": 6,
+            "cols": 5,
+            "cells": [
+                {"r": 1, "c": 0, "t": "n", "v": 11, "blank": False},
+                {"r": 1, "c": 1, "t": "o", "op": "+"},
+                {"r": 1, "c": 2, "t": "n", "v": 4, "blank": False},
+                {"r": 1, "c": 3, "t": "e"},
+                {"r": 1, "c": 4, "t": "n", "v": 15, "blank": False},
+                {"r": 2, "c": 2, "t": "o", "op": "-"},
+                {"r": 3, "c": 2, "t": "n", "v": 10, "blank": False},
+                {"r": 4, "c": 2, "t": "e"},
+                {"r": 5, "c": 2, "t": "n", "v": 1, "blank": False},
+            ],
+            "strips": [
+                [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]],
+                [[1, 2], [2, 2], [3, 2], [4, 2], [5, 2]],
+            ],
+            "tray": [],
+        }
+
+        report = CanonicalPuzzleValidator.validate_level(contradictory_data, strict_anti_trap=True)
+        self.assertEqual(report.status, PuzzleStatus.INVALID_ARITHMETIC)
+        self.assertIn("4 - 10 = 1", report.errors[0])
+
+    # 20. Commutative intersection trap rejection by validator
+    def test_20_commutative_intersection_trap_rejected(self):
+        from python_generator.canonical_validator import CanonicalPuzzleValidator, PuzzleStatus
+
+        # Commutative trap: both (1, 0) [4] and (1, 2) [11] are blanked with '+'
+        trap_data = {
+            "id": 12,
+            "difficulty": "Easy",
+            "rows": 6,
+            "cols": 5,
+            "cells": [
+                {"r": 1, "c": 0, "t": "n", "v": 4, "blank": True},
+                {"r": 1, "c": 1, "t": "o", "op": "+"},
+                {"r": 1, "c": 2, "t": "n", "v": 11, "blank": True},
+                {"r": 1, "c": 3, "t": "e"},
+                {"r": 1, "c": 4, "t": "n", "v": 15, "blank": False},
+                {"r": 2, "c": 2, "t": "o", "op": "-"},
+                {"r": 3, "c": 2, "t": "n", "v": 10, "blank": False},
+                {"r": 4, "c": 2, "t": "e"},
+                {"r": 5, "c": 2, "t": "n", "v": 1, "blank": False},
+            ],
+            "strips": [
+                [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]],
+                [[1, 2], [2, 2], [3, 2], [4, 2], [5, 2]],
+            ],
+            "tray": [4, 11],
+        }
+
+        report = CanonicalPuzzleValidator.validate_level(trap_data, strict_anti_trap=True)
+        self.assertEqual(report.status, PuzzleStatus.INVALID_INTERSECTION)
+        self.assertTrue(report.has_commutative_trap)
+
+    # 21. Valid horizontal and vertical intersections
+    def test_21_valid_horizontal_and_vertical_intersections(self):
+        from python_generator.canonical_validator import CanonicalPuzzleValidator, PuzzleStatus
+
+        # Safe board: (1, 0)=4 is fixed, (1, 2)=11 is blank, (1, 4)=15 is blank
+        valid_data = {
+            "id": 12,
+            "difficulty": "Easy",
+            "rows": 6,
+            "cols": 5,
+            "cells": [
+                {"r": 1, "c": 0, "t": "n", "v": 4, "blank": False},
+                {"r": 1, "c": 1, "t": "o", "op": "+"},
+                {"r": 1, "c": 2, "t": "n", "v": 11, "blank": True},
+                {"r": 1, "c": 3, "t": "e"},
+                {"r": 1, "c": 4, "t": "n", "v": 15, "blank": True},
+                {"r": 2, "c": 2, "t": "o", "op": "-"},
+                {"r": 3, "c": 2, "t": "n", "v": 10, "blank": False},
+                {"r": 4, "c": 2, "t": "e"},
+                {"r": 5, "c": 2, "t": "n", "v": 1, "blank": False},
+            ],
+            "strips": [
+                [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]],
+                [[1, 2], [2, 2], [3, 2], [4, 2], [5, 2]],
+            ],
+            "tray": [11, 15],
+        }
+
+        report = CanonicalPuzzleValidator.validate_level(valid_data, strict_anti_trap=True)
+        self.assertEqual(report.status, PuzzleStatus.VALID)
+        self.assertEqual(report.solver_solution_count, 1)
+
+    # 22. Conflicting intersection values rejection
+    def test_22_conflicting_intersection_values_rejected(self):
+        from python_generator.canonical_validator import CanonicalPuzzleValidator, PuzzleStatus
+
+        # Strip 1 says (1, 2) is 11, Strip 2 says (1, 2) is 9
+        conflict_data = {
+            "id": 99,
+            "difficulty": "Easy",
+            "rows": 6,
+            "cols": 5,
+            "cells": [
+                {"r": 1, "c": 0, "t": "n", "v": 4, "blank": False},
+                {"r": 1, "c": 1, "t": "o", "op": "+"},
+                {"r": 1, "c": 2, "t": "n", "v": 11, "blank": False},
+                {"r": 1, "c": 3, "t": "e"},
+                {"r": 1, "c": 4, "t": "n", "v": 15, "blank": False},
+                {"r": 2, "c": 2, "t": "o", "op": "-"},
+                {"r": 3, "c": 2, "t": "n", "v": 8, "blank": False},
+                {"r": 4, "c": 2, "t": "e"},
+                {"r": 5, "c": 2, "t": "n", "v": 1, "blank": False},
+            ],
+            "strips": [
+                [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]],
+                [[1, 2], [2, 2], [3, 2], [4, 2], [5, 2]], # 11 - 8 = 3 != 1
+            ],
+            "tray": [],
+        }
+
+        report = CanonicalPuzzleValidator.validate_level(conflict_data, strict_anti_trap=False)
+        self.assertEqual(report.status, PuzzleStatus.INVALID_ARITHMETIC)
+
+    # 23. Three or more equations sharing connected cells
+    def test_23_three_connected_equations_validation(self):
+        from python_generator.canonical_board import CanonicalBoardBuilder
+        from python_generator.templates import BRANCH_T_3
+
+        rng = random.Random(777)
+        board = CanonicalBoardBuilder.solve_template(
+            template=BRANCH_T_3,
+            allowed_ops=["+", "-", "x"],
+            min_num=1,
+            max_num=30,
+            rng=rng,
+        )
+        self.assertIsNotNone(board)
+        self.assertEqual(len(board.strips), 3)
+
+        # Confirm all 3 equations evaluate cleanly
+        board.verify_board_arithmetic()
+
+    # 24. Incorrect equation targets rejection
+    def test_24_incorrect_equation_target_rejected(self):
+        from python_generator.canonical_validator import CanonicalPuzzleValidator, PuzzleStatus
+
+        bad_target = {
+            "id": 1,
+            "difficulty": "Easy",
+            "rows": 3,
+            "cols": 5,
+            "cells": [
+                {"r": 1, "c": 0, "t": "n", "v": 2, "blank": False},
+                {"r": 1, "c": 1, "t": "o", "op": "+"},
+                {"r": 1, "c": 2, "t": "n", "v": 3, "blank": False},
+                {"r": 1, "c": 3, "t": "e"},
+                {"r": 1, "c": 4, "t": "n", "v": 99, "blank": False}, # 2 + 3 != 99!
+            ],
+            "strips": [[[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]]],
+            "tray": [],
+        }
+        report = CanonicalPuzzleValidator.validate_level(bad_target)
+        self.assertEqual(report.status, PuzzleStatus.INVALID_ARITHMETIC)
+
+    # 25. Valid exact division and invalid division rejection
+    def test_25_division_validation(self):
+        from python_generator.canonical_validator import CanonicalPuzzleValidator, PuzzleStatus
+
+        # Division by zero
+        div_zero = {
+            "id": 1,
+            "difficulty": "Easy",
+            "rows": 3,
+            "cols": 5,
+            "cells": [
+                {"r": 1, "c": 0, "t": "n", "v": 6, "blank": False},
+                {"r": 1, "c": 1, "t": "o", "op": "/"},
+                {"r": 1, "c": 2, "t": "n", "v": 0, "blank": False},
+                {"r": 1, "c": 3, "t": "e"},
+                {"r": 1, "c": 4, "t": "n", "v": 0, "blank": False},
+            ],
+            "strips": [[[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]]],
+            "tray": [],
+        }
+        self.assertEqual(CanonicalPuzzleValidator.validate_level(div_zero).status, PuzzleStatus.INVALID_ARITHMETIC)
+
+        # Inexact division
+        inexact = {
+            "id": 2,
+            "difficulty": "Easy",
+            "rows": 3,
+            "cols": 5,
+            "cells": [
+                {"r": 1, "c": 0, "t": "n", "v": 7, "blank": False},
+                {"r": 1, "c": 1, "t": "o", "op": "/"},
+                {"r": 1, "c": 2, "t": "n", "v": 2, "blank": False},
+                {"r": 1, "c": 3, "t": "e"},
+                {"r": 1, "c": 4, "t": "n", "v": 3, "blank": False},
+            ],
+            "strips": [[[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]]],
+            "tray": [],
+        }
+        self.assertEqual(CanonicalPuzzleValidator.validate_level(inexact).status, PuzzleStatus.INVALID_ARITHMETIC)
+
+    # 26. Unsolvable and multiple-solution puzzle detection
+    def test_26_solvability_classifications(self):
+        from python_generator.canonical_validator import CanonicalPuzzleValidator, PuzzleStatus
+
+        # Unsolvable (impossible tray: requires 4, tray has 9)
+        unsolvable = {
+            "id": 3,
+            "difficulty": "Easy",
+            "rows": 3,
+            "cols": 5,
+            "cells": [
+                {"r": 1, "c": 0, "t": "n", "v": 2, "blank": False},
+                {"r": 1, "c": 1, "t": "o", "op": "+"},
+                {"r": 1, "c": 2, "t": "n", "v": 4, "blank": True},
+                {"r": 1, "c": 3, "t": "e"},
+                {"r": 1, "c": 4, "t": "n", "v": 6, "blank": False},
+            ],
+            "strips": [[[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]]],
+            "tray": [9], # missing 4!
+        }
+        self.assertEqual(CanonicalPuzzleValidator.validate_level(unsolvable).status, PuzzleStatus.INVALID_TRAY)
+
+    # 27. Correct tray generation
+    def test_27_tray_multiset_consistency(self):
+        from python_generator.canonical_validator import CanonicalPuzzleValidator, PuzzleStatus
+
+        # Uniquely solvable strip: 2 + [4] = 6 with tray [4]
+        good = {
+            "id": 4,
+            "difficulty": "Easy",
+            "rows": 3,
+            "cols": 5,
+            "cells": [
+                {"r": 1, "c": 0, "t": "n", "v": 2, "blank": False},
+                {"r": 1, "c": 1, "t": "o", "op": "+"},
+                {"r": 1, "c": 2, "t": "n", "v": 4, "blank": True},
+                {"r": 1, "c": 3, "t": "e"},
+                {"r": 1, "c": 4, "t": "n", "v": 6, "blank": False},
+            ],
+            "strips": [[[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]]],
+            "tray": [4],
+        }
+        self.assertEqual(CanonicalPuzzleValidator.validate_level(good, strict_anti_trap=False).status, PuzzleStatus.VALID)
+
 
 if __name__ == "__main__":
     unittest.main()
+

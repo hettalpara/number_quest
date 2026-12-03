@@ -29,7 +29,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final trayTileFinder = find.descendant(
-        of: find.byType(InkWell),
+        of: find.byKey(const Key('number_tray')),
         matching: find.text('$value'),
       );
       expect(trayTileFinder, findsWidgets, reason: 'Tile $value should be in tray');
@@ -102,11 +102,12 @@ void main() {
       expect(find.text('Hard • Level 1'), findsOneWidget);
 
       // Solve Hard Level 1 using helper:
-      await placeValueAtCell(tester, 1, 0, 10);
+      await placeValueAtCell(tester, 1, 2, 9);
       await placeValueAtCell(tester, 1, 4, 19);
-      await placeValueAtCell(tester, 3, 2, 2);
+      await placeValueAtCell(tester, 3, 0, 3);
       await placeValueAtCell(tester, 3, 4, 1);
-      await placeValueAtCell(tester, 5, 2, 11);
+      await placeValueAtCell(tester, 3, 6, 3);
+      await placeValueAtCell(tester, 5, 0, 7);
       await placeValueAtCell(tester, 5, 4, 18);
 
       // Victory screen is presented
@@ -138,11 +139,11 @@ void main() {
 
       expect(find.text('Medium • Level 1'), findsOneWidget);
 
-      // Solve Medium Level 1 (blanks at (0, 0)->8, (0, 4)->23, (4, 0)->2, (4, 2)->15, (4, 4)->17):
+      // Solve Medium Level 1 (blanks at (0, 0)->8, (0, 4)->23, (2, 4)->6, (4, 0)->2, (4, 4)->17):
       await placeValueAtCell(tester, 0, 0, 8);
       await placeValueAtCell(tester, 0, 4, 23);
+      await placeValueAtCell(tester, 2, 4, 6);
       await placeValueAtCell(tester, 4, 0, 2);
-      await placeValueAtCell(tester, 4, 2, 15);
       await placeValueAtCell(tester, 4, 4, 17);
 
       expect(find.byType(VictoryScreen), findsOneWidget);

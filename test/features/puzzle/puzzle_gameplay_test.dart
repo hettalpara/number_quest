@@ -167,7 +167,7 @@ void main() {
 
           // Find the available tray tile matching this value
           final trayTileFinder = find.descendant(
-            of: find.byType(InkWell),
+            of: find.byKey(const Key('number_tray')),
             matching: find.text('$value'),
           );
           expect(trayTileFinder, findsWidgets, reason: 'Tile $value should be in tray');
@@ -176,22 +176,12 @@ void main() {
         }
 
         // Solve Hard Level 1 step by step using logical deduction:
-        // 1. Pos(1, 0): [10] - 3 = 7 -> 10
-        await placeValueAtCell(1, 0, 10);
-
-        // 2. Pos(1, 4): 10 + 9 = [19] -> 19
+        await placeValueAtCell(1, 2, 9);
         await placeValueAtCell(1, 4, 19);
-
-        // 3. Pos(3, 2): 9 + [2] = 11 -> 2
-        await placeValueAtCell(3, 2, 2);
-
-        // 4. Pos(3, 4): 2 + [1] = 3 -> 1
+        await placeValueAtCell(3, 0, 3);
         await placeValueAtCell(3, 4, 1);
-
-        // 5. Pos(5, 2): 9 + 2 = [11] -> 11
-        await placeValueAtCell(5, 2, 11);
-
-        // 6. Pos(5, 4): 7 + 11 = [18] -> 18
+        await placeValueAtCell(3, 6, 3);
+        await placeValueAtCell(5, 0, 7);
         await placeValueAtCell(5, 4, 18);
 
         // Verify Victory Screen is shown upon completing all interconnected equations
